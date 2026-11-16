@@ -9,6 +9,8 @@ const studentLinks = [
   ["Dashboard", "/dashboard"],
   ["Subjects", "/subjects"],
   ["Session history", "/sessions"],
+  ["Progress", "/progress"],
+  ["Settings", "/settings"],
 ] as const;
 
 export function Sidebar() {

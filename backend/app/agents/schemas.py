@@ -23,6 +23,9 @@ class AgentState(BaseModel):
     target_concepts: list[str] = []
     misconceptions: dict[str, int] = {}
     demonstrated_concepts: list[str] = []
+    # Preserve the assessment/concept association for Phase 6 strength rules.
+    # Older sessions remain readable with an empty history.
+    concept_history: list[dict] = []
     perf_history: list[float] = []
     memory_summary: str = ""
 

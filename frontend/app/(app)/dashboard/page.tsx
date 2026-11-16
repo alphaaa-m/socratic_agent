@@ -6,11 +6,15 @@ import { SessionTable } from "@/components/history/SessionTable";
 import { useSessions } from "@/hooks/useSessions";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useCurrentUser } from "@/hooks/useUsers";
+import { useProgressOverview } from "@/hooks/useProgress";
+import { LevelBadge } from "@/components/progress/LevelBadge";
+import { MasteryCard } from "@/components/progress/MasteryCard";
 
 export default function DashboardPage() {
   const { data: user } = useCurrentUser();
   const sessions = useSessions({ limit: 5 });
   const subjects = useSubjects(false);
+  const progress = useProgressOverview();
   return (
     <section className="page-section">
       <p className="eyebrow">Dashboard</p>
@@ -24,9 +28,16 @@ export default function DashboardPage() {
           {sessions.error && <p className="form-error" role="alert">{sessions.error.message}</p>}
           {sessions.data && <SessionTable sessions={sessions.data.items} subjects={subjects.data ?? []} />}
         </section>
-        <aside className="panel placeholder-card">
+        <aside className="panel dashboard-progress">
           <h2>Level and mastery</h2>
-          <p className="muted">Your level and mastery progress will appear here after the Phase 6 progress features are available.</p>
+          {progress.isLoading && <p className="muted">Loading progress…</p>}
+          {progress.error && <p className="form-error" role="alert">{progress.error.message}</p>}
+          {progress.data && <>
+            <LevelBadge level={progress.data.current_level} score={progress.data.level_score} />
+            <p className="muted">{progress.data.total_sessions} sessions started</p>
+            {progress.data.subjects.slice(0, 2).map((subject) => <MasteryCard key={subject.subject_id} subject={subject} />)}
+            <Link className="text-link" href="/progress">View all progress</Link>
+          </>}
         </aside>
       </div>
     </section>

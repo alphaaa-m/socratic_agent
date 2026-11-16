@@ -2,13 +2,20 @@
 
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.passwords import hash_password, verify_password
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.ids import require_uuid
-from app.models import LearnerProfile, User
+from app.models import (
+    KnowledgeDocument,
+    LearnerProfile,
+    LearningProgress,
+    LearningSession,
+    Subject,
+    User,
+)
 
 
 class UserService:
@@ -41,8 +48,30 @@ class UserService:
         removing this one row removes every trace of the learner. Uploaded
         knowledge documents survive with ``uploaded_by`` set to NULL.
         """
-        self.db.delete(user)
-        self.db.commit()
+        # Sessions and documents reference subjects with RESTRICT semantics.
+        # Remove those user-owned children first, then let the user/subject
+        # cascades clear the remaining account data in the same transaction.
+        owned_subject_ids = select(Subject.id).where(Subject.owner_id == user.id)
+        try:
+            self.db.execute(
+                delete(LearningSession).where(LearningSession.user_id == user.id)
+            )
+            self.db.execute(
+                delete(KnowledgeDocument).where(
+                    KnowledgeDocument.subject_id.in_(owned_subject_ids)
+                )
+            )
+            self.db.execute(
+                delete(LearningProgress).where(LearningProgress.user_id == user.id)
+            )
+            self.db.execute(
+                delete(LearnerProfile).where(LearnerProfile.user_id == user.id)
+            )
+            self.db.delete(user)
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
 
     def get_learner_profile(self, user: User) -> LearnerProfile:
         """Read the caller's own learner profile.

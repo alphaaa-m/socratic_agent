@@ -20,6 +20,7 @@ class SubjectProgressResponse(BaseModel):
 class ProgressOverviewResponse(BaseModel):
     current_level: Literal["beginner", "intermediate", "advanced"]
     level_score: float
+    total_sessions: int = 0
     strengths: list
     weaknesses: list
     subjects: list[SubjectProgressResponse]

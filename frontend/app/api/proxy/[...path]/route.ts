@@ -107,13 +107,16 @@ async function handle(request: NextRequest, { params }: RouteContext) {
           ...authCookieOptions,
           maxAge: refreshCookieMaxAge,
         });
+        if (path === "users/me" && request.method === "DELETE" && upstream.ok) return clearCookies(response);
         if (upstream.status === 401) return clearCookies(response);
         return response;
       }
     }
 
     responseBody = await upstream.arrayBuffer();
-    return responseFromBackend(upstream, responseBody);
+    const response = responseFromBackend(upstream, responseBody);
+    if (path === "users/me" && request.method === "DELETE" && upstream.ok) return clearCookies(response);
+    return response;
   } catch {
     return NextResponse.json(
       { error: { code: "BACKEND_UNAVAILABLE", message: "The service is unavailable. Try again." } },

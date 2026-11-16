@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ChatWindow } from "@/components/chat/ChatWindow";
-import { ResolvedBanner } from "@/components/chat/ResolvedBanner";
+import { EndSessionButton } from "@/components/chat/EndSessionButton";
 import { HintButton } from "@/components/chat/HintButton";
 import { MessageInput } from "@/components/chat/MessageInput";
 import { SessionStatusBar } from "@/components/chat/SessionStatusBar";
@@ -81,18 +81,15 @@ export default function ChatPage({ params }: { params: { sessionId: string } }) 
       {messages.error ? <p className="form-error" role="alert">{messages.error.message}</p> : null}
       <section className="panel chat-panel">
         <ChatWindow messages={messages.data?.items ?? []} assessments={assessments.data ?? []} isResponding={send.isPending || hint.isPending} />
-        {resolved ? <ResolvedBanner /> : null}
+        <EndSessionButton sessionId={session.id} status={session.status} resolved={resolved} savedSummary={session.summary} />
         {notice && <p className="chat-toast" role="alert">{notice}</p>}
-        {readOnly || resolved ? (
-          <p className="read-only-notice" role="status">{resolved ? "This session is resolved." : `This ${session.status} session is read-only.`}</p>
-        ) : (
+        {readOnly ? (
+          <p className="read-only-notice" role="status">This {session.status} session is read-only.</p>
+        ) : resolved ? null : (
           <div className="chat-controls">
             <MessageInput value={draft} onChange={setDraft} onSend={submit} isSending={send.isPending || hint.isPending} />
             <div className="chat-actions">
               <HintButton onRequest={() => { setNotice(null); hint.mutate(); }} isRequesting={hint.isPending} disabled={send.isPending} />
-              <span title="Available in phase 6">
-                <button className="secondary-button" type="button" disabled>End session</button>
-              </span>
             </div>
           </div>
         )}

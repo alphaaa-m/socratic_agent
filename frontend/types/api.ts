@@ -76,9 +76,45 @@ export interface LearningSession {
   ended_at: string | null;
 }
 
+export interface SessionSummary {
+  outcome: "resolved" | "partial" | "unresolved";
+  overview: string;
+  key_concepts: string[];
+  strengths: string[];
+  misconceptions_addressed: string[];
+  areas_to_review: string[];
+  next_steps: string[];
+  generated_by: "llm" | "fallback";
+}
+
 export interface SessionDetail extends LearningSession {
   agent_state: Record<string, unknown>;
-  summary: Record<string, unknown> | null;
+  summary: SessionSummary | null;
+}
+
+export interface SubjectProgress {
+  subject_id: string;
+  subject_name: string;
+  mastery_score: number;
+  topics_attempted: number;
+  topics_mastered: number;
+  last_activity_at: string | null;
+  recent_scores: number[];
+}
+
+export interface ProgressOverview {
+  current_level: Level;
+  level_score: number;
+  total_sessions: number;
+  strengths: ProgressTag[];
+  weaknesses: ProgressTag[];
+  subjects: SubjectProgress[];
+}
+
+export interface ProgressTag {
+  name: string;
+  count: number;
+  last_seen_at: string;
 }
 
 export interface Page<T> {

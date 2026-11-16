@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createSession, getSession, listSessions, type SessionFilters } from "@/services/sessions";
+import { createSession, endSession, getSession, listSessions, type SessionFilters } from "@/services/sessions";
 
 export function useSessions(filters: SessionFilters = {}) {
   const { subjectId, status, limit = 20, offset = 0 } = filters;
@@ -25,5 +25,19 @@ export function useCreateSession() {
   return useMutation({
     mutationFn: createSession,
     onSuccess: () => client.invalidateQueries({ queryKey: ["sessions"] }),
+  });
+}
+
+export function useEndSession(sessionId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => endSession(sessionId),
+    onSuccess: (session) => {
+      client.setQueryData(["sessions", sessionId], session);
+      void client.invalidateQueries({ queryKey: ["sessions"] });
+      void client.invalidateQueries({ queryKey: ["messages", sessionId] });
+      void client.invalidateQueries({ queryKey: ["assessments", sessionId] });
+      void client.invalidateQueries({ queryKey: ["progress"] });
+    },
   });
 }

@@ -17,15 +17,13 @@ def _access_token(client):
     return response.json()["access_token"]
 
 
-def test_unfinished_endpoint_returns_501(client):
-    """POST /sessions/{id}/end is a Phase-6 stub -- still returns 501."""
+def test_end_endpoint_returns_404_for_unknown_session(client):
+    """Ending a non-existent session returns 404."""
     token = _access_token(client)
 
-    # The session id does not need to exist for the stub guard to fire first.
     response = client.post(
         "/api/v1/sessions/00000000-0000-0000-0000-000000000001/end",
         headers={"Authorization": f"Bearer {token}"},
     )
 
-    assert response.status_code == 501, response.text
-    assert response.json()["error"]["code"] == "NOT_IMPLEMENTED"
+    assert response.status_code == 404, response.text

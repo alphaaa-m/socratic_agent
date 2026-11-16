@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   currentUser: vi.fn(),
   subjectResult: vi.fn(),
   sessionsResult: vi.fn(),
+  progressResult: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -32,6 +33,7 @@ vi.mock("@/hooks/useSessions", () => ({
 }));
 
 vi.mock("@/hooks/useUsers", () => ({ useCurrentUser: () => mocks.currentUser() }));
+vi.mock("@/hooks/useProgress", () => ({ useProgressOverview: () => mocks.progressResult(), useSubjectProgress: () => ({ data: null, isLoading: false, error: null }) }));
 
 describe("Phase 2 student interface", () => {
   beforeEach(() => {
@@ -50,6 +52,11 @@ describe("Phase 2 student interface", () => {
     });
     mocks.sessionsResult.mockReturnValue({
       data: { items: [], total: 0, limit: 10, offset: 0 },
+      isLoading: false,
+      error: null,
+    });
+    mocks.progressResult.mockReturnValue({
+      data: { current_level: "beginner", level_score: 0.3, total_sessions: 0, strengths: [], weaknesses: [], subjects: [] },
       isLoading: false,
       error: null,
     });

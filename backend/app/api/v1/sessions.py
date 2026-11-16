@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.api.deps import DB, CurrentUser
 from app.models.enums import SessionStatus
@@ -47,10 +47,15 @@ def get_session(session_id: UUID, user: CurrentUser, db: DB):
 
 
 @router.post("/{session_id}/end", response_model=SessionDetailResponse)
-def end_session(session_id: UUID, user: CurrentUser, db: DB):
+def end_session(
+    session_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    db: DB,
+):
     from app.services.session_service import SessionService
 
-    return SessionService(db).end_session(user, session_id)
+    return SessionService(db, agent=request.app.state.agent).end_session(user, session_id)
 
 
 @router.get("/{session_id}/summary", response_model=SessionSummaryResponse)

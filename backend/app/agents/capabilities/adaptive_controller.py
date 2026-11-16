@@ -90,6 +90,9 @@ class AdaptiveController:
         for concept in e.demonstrated_concepts:
             if concept not in s.demonstrated_concepts:
                 s.demonstrated_concepts.append(concept)
+        s.concept_history.append(
+            {"performance": round(p, 3), "concepts": list(e.demonstrated_concepts)}
+        )
 
         # --- goal resolution (§15.7) ---
         s.resolved = (

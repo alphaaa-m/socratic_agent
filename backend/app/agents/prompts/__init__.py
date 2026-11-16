@@ -14,6 +14,7 @@ from app.agents.prompts.modes import (
     MODE_INSTRUCTIONS,
 )
 from app.agents.prompts.output import OUTPUT_REQUIREMENTS
+from app.agents.prompts.summary import SUMMARY_PROMPT
 from app.agents.prompts.system import SYSTEM_PROMPT
 
 __all__ = [
@@ -27,5 +28,6 @@ __all__ = [
     "REFERENCE_MATERIAL_TEMPLATE",
     "STUDENT_CONTEXT_TEMPLATE",
     "SUBJECT_CONTEXT_TEMPLATE",
+    "SUMMARY_PROMPT",
     "SYSTEM_PROMPT",
 ]

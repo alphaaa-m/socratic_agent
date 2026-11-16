@@ -28,3 +28,11 @@ export function listSessions(filters: SessionFilters = {}) {
 export function getSession(sessionId: string) {
   return api<SessionDetail>(`sessions/${sessionId}`);
 }
+
+export function endSession(sessionId: string) {
+  return api<SessionDetail>(`sessions/${sessionId}/end`, { method: "POST" });
+}
+
+export function getSessionSummary(sessionId: string) {
+  return api<{ session_id: string; status: SessionDetail["status"]; summary: SessionDetail["summary"] }>(`sessions/${sessionId}/summary`);
+}

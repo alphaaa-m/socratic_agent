@@ -1,5 +1,6 @@
 """Session service -- Phase 2 (create/list/get), Phase 6 (end) (FR-SES-*, FR-SUM-*)."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -7,16 +8,25 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.agents.capabilities.level_estimator import START_DIFFICULTY
-from app.agents.schemas import AgentState
-from app.core.exceptions import NotFoundError
+from app.agents.schemas import AgentState, SessionSummary
+from app.core.exceptions import ConflictError, NotFoundError
 from app.core.ids import require_uuid
-from app.models import LearnerProfile, LearningProgress, LearningSession, Subject, User
+from app.models import (
+    LearnerAssessment,
+    LearnerProfile,
+    LearningProgress,
+    LearningSession,
+    Message,
+    Subject,
+    User,
+)
 from app.schemas.common import Page
 
 
 class SessionService:
     def __init__(self, db: Session, agent=None, settings=None):
         self.db = db
+        self.agent = agent
 
     def create(self, user: User, subject_id: UUID) -> LearningSession:
         """FR-SES-01..03: active session, initial agent_state, counters +1."""
@@ -125,8 +135,197 @@ class SessionService:
         return session
 
     def end_session(self, user, session_id):
-        """FR-SUM-01..04: summary LLM then one write transaction (fallback on failure)."""
-        raise NotImplementedError("TODO(phase-6): end session + summary + mastery update")
+        """FR-SUM-01..04: read → summarize → one write transaction (fallback on failure).
+
+        Only active, owned sessions can end. A second end request returns 409.
+        The LLM is called *before* the write transaction; if it fails a fallback
+        summary is used and the session still ends.
+        """
+        session_id = require_uuid(session_id, label="session_id")
+
+        # Read phase. Copy every value needed below before releasing the read
+        # transaction, so no database transaction or row lock is held during
+        # the potentially slow LLM call.
+        session = self.db.scalar(
+            select(LearningSession).where(
+                LearningSession.id == session_id,
+                LearningSession.user_id == user.id,
+            )
+        )
+        if session is None:
+            raise NotFoundError("Session not found.")
+        if session.status != "active":
+            raise ConflictError("The session is not active.")
+
+        state = dict(session.agent_state or {})
+        subject_id = session.subject_id
+        messages = list(
+            self.db.scalars(
+                select(Message)
+                .where(Message.session_id == session_id)
+                .order_by(Message.created_at.asc(), Message.id.asc())
+            )
+        )
+        assessments = list(
+            self.db.scalars(
+                select(LearnerAssessment)
+                .where(LearnerAssessment.session_id == session_id)
+                .order_by(LearnerAssessment.created_at.asc(), LearnerAssessment.id.asc())
+            )
+        )
+        conversation = [
+            {"sender": item.sender, "content": item.content} for item in messages
+        ]
+        stored_assessments = [
+            {
+                "correctness_score": float(item.correctness_score),
+                "reasoning_score": float(item.reasoning_score),
+                "confidence_score": float(item.confidence_score),
+                "misconception": item.misconception,
+                "resolves_goal": item.resolves_goal,
+            }
+            for item in assessments
+        ]
+        resolved = bool(state.get("resolved", False))
+        attempted = bool(state.get("perf_history")) or any(
+            item.message_type == "response" for item in messages
+        )
+        outcome = "resolved" if resolved else "partial" if attempted else "unresolved"
+        data = {
+            "core_question": state.get("core_question"),
+            "conversation": conversation,
+            "assessments": stored_assessments,
+            "demonstrated_concepts": state.get("demonstrated_concepts", []) or [],
+            "concept_history": state.get("concept_history", []) or [],
+            "misconceptions": state.get("misconceptions", {}) or {},
+            "hints_used": state.get("hints_used", 0) or 0,
+            "turn_count": state.get("turn_index") or sum(
+                item.sender == "student" for item in messages
+            ),
+        }
+        # End the read transaction before invoking the agent. No session write
+        # or row lock can be held while the LLM runs.
+        self.db.rollback()
+
+        try:
+            if self.agent is None:
+                from app.agents.capabilities.session_summarizer import SessionSummarizer
+
+                summary = SessionSummarizer().summarize(data, outcome)
+            else:
+                summary = self.agent.summarize(data, outcome)
+            summary = SessionSummary.model_validate(summary).model_copy(
+                update={"outcome": outcome}
+            )
+        except Exception:  # noqa: BLE001 -- completion must survive any gateway failure.
+            # Keep session completion available even if an injected agent or
+            # gateway raises outside the normal summarizer error path.
+            from app.agents.capabilities.session_summarizer import SessionSummarizer
+
+            summary = SessionSummarizer._fallback(data, outcome)
+
+        # Write phase: one transaction for all persisted session and learner
+        # updates. Lock and re-check because a concurrent request may have won
+        # while this request was summarizing.
+        try:
+            session = self.db.scalar(
+                select(LearningSession)
+                .where(
+                    LearningSession.id == session_id,
+                    LearningSession.user_id == user.id,
+                )
+                .with_for_update()
+            )
+            if session is None:
+                raise NotFoundError("Session not found.")
+            if session.status != "active":
+                raise ConflictError("The session is not active.")
+
+            session.status = "completed" if resolved else "abandoned"
+            session.ended_at = datetime.now(UTC)
+            session.summary = summary.model_dump()
+            self.db.add(
+                Message(
+                    session_id=session.id,
+                    sender="agent",
+                    content=summary.overview,
+                    message_type="summary",
+                )
+            )
+            self.db.flush()
+
+            from app.services.progress_service import (
+                ProgressService,
+                merge_strengths,
+                merge_weaknesses,
+            )
+            from app.services.progress_service import (
+                session_score as calculate_session_score,
+            )
+
+            score = calculate_session_score(
+                state.get("perf_history", []) or [], state.get("hints_used", 0) or 0
+            )
+            ProgressService(self.db).apply_session_result(
+                user.id,
+                subject_id,
+                score,
+                completed=resolved,
+                session_id=session_id,
+            )
+
+            profile = self.db.scalar(
+                select(LearnerProfile)
+                .where(LearnerProfile.user_id == user.id)
+                .with_for_update()
+            )
+            if profile is None:
+                raise NotFoundError("Learner profile not found.")
+
+            now = datetime.now(UTC).isoformat()
+            concept_history = state.get("concept_history", []) or []
+            high_performance_concepts = [
+                concept
+                for entry in concept_history
+                if float(entry.get("performance", 0.0)) >= 0.85
+                for concept in entry.get("concepts", [])
+            ]
+            profile.strengths = merge_strengths(
+                profile.strengths or [], high_performance_concepts, now
+            )
+
+            existing_weaknesses = {
+                item.get("name") if isinstance(item, dict) else item
+                for item in (profile.weaknesses or [])
+            }
+            misconceptions = state.get("misconceptions", {}) or {}
+            to_update = [
+                label
+                for label, count in misconceptions.items()
+                if count >= 2 or label in existing_weaknesses
+            ]
+            profile.weaknesses = merge_weaknesses(
+                profile.weaknesses or [], to_update, now
+            )
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+
+        self.db.refresh(session)
+        return session
 
     def get_summary(self, user, session_id):
-        raise NotImplementedError("TODO(phase-6): read saved session summary")
+        """FR-SUM-05: read the saved session summary. 404 if there is none."""
+        session_id = require_uuid(session_id, label="session_id")
+        session = self.db.scalar(
+            select(LearningSession).where(
+                LearningSession.id == session_id,
+                LearningSession.user_id == user.id,
+            )
+        )
+        if session is None:
+            raise NotFoundError("Session not found.")
+        if session.summary is None:
+            raise NotFoundError("Summary not found.")
+        return session

@@ -10,10 +10,12 @@ from app.agents.capabilities.level_estimator import LevelEstimator
 from app.agents.capabilities.misconception_detector import MisconceptionDetector
 from app.agents.capabilities.prompt_builder import PromptBuilder
 from app.agents.capabilities.response_evaluator import ResponseEvaluator
+from app.agents.capabilities.session_summarizer import SessionSummarizer
 from app.agents.schemas import (
     AgentTurnInput,
     AgentTurnOutput,
     LearnerUpdate,
+    SessionSummary,
     TutorReply,
 )
 
@@ -31,7 +33,7 @@ class SocraticAgent:
         self.memory = ConversationMemory(gateway)
         self.prompts = PromptBuilder(self.hints)
         self.misconceptions = MisconceptionDetector()
-        self.summarizer = None
+        self.summarizer = SessionSummarizer(gateway)
 
     def handle_turn(self, turn: AgentTurnInput) -> AgentTurnOutput:
         """Run the full §14.4 pipeline (Phase 5)."""
@@ -120,8 +122,17 @@ class SocraticAgent:
         state.turn_index += 1
         return self._output(reply, evaluation, performance, difficulty_used, state, learner, chunks, rag_status)
 
-    def summarize(self, *args, **kwargs):
-        raise NotImplementedError("TODO(phase-6): implement SocraticAgent.summarize")
+    def summarize(self, data: dict, outcome: str) -> SessionSummary:
+        """Summarize the session (Phase 6). Delegates to the session summarizer.
+
+        ``data`` may contain: ``core_question``, ``conversation``, ``assessments``,
+        ``demonstrated_concepts``, ``misconceptions``, ``hints_used``, ``turn_count``.
+        Falls back to a stored-data summary if the gateway fails.
+        """
+        # Test and application wiring may replace the gateway after agent
+        # construction; keep the summarizer on the same current instance.
+        self.summarizer.gateway = self.gateway
+        return self.summarizer.summarize(data, outcome)
 
     # ------------------------------------------------------------------
     # Private helpers

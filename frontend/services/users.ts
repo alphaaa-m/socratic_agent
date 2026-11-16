@@ -24,3 +24,18 @@ export function listUsers(filters: UserFilters = {}) {
 export function updateUser(userId: string, body: AdminUserUpdateRequest) {
   return api<User>(`users/${userId}`, { method: "PATCH", body: JSON.stringify(body) });
 }
+
+export function updateMyName(name: string) {
+  return api<User>("users/me", { method: "PATCH", body: JSON.stringify({ name }) });
+}
+
+export function changeMyPassword(current_password: string, new_password: string) {
+  return api<void>("users/me/password", {
+    method: "POST",
+    body: JSON.stringify({ current_password, new_password }),
+  });
+}
+
+export function deleteMyAccount() {
+  return api<void>("users/me", { method: "DELETE" });
+}
