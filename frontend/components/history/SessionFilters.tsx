@@ -1,6 +1,7 @@
 "use client";
 
 import type { SessionStatus, Subject } from "@/types/api";
+import { displaySubjectName } from "@/lib/subject-display";
 
 type SessionFiltersProps = {
   subjects: Subject[];
@@ -17,7 +18,7 @@ export function SessionFilters({ subjects, subjectId, status, onSubjectChange, o
         Subject
         <select value={subjectId} onChange={(event) => onSubjectChange(event.target.value)}>
           <option value="">All subjects</option>
-          {subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}
+          {subjects.map((subject) => <option key={subject.id} value={subject.id}>{displaySubjectName(subject.name)}</option>)}
         </select>
       </label>
       <label>

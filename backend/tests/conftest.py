@@ -17,6 +17,7 @@ load_dotenv(BACKEND_DIR / ".env")
 os.environ["APP_ENV"] = "test"
 os.environ["LLM_PROVIDER"] = "fake"
 os.environ["LLM_MODEL"] = "fake"
+os.environ["RAG_ENABLED"] = "false"
 os.environ.setdefault(
     "DATABASE_URL", "postgresql://postgres:postgres123@localhost:5432/socratic_agent"
 )

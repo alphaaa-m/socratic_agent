@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 
 import type { LearningSession, Subject } from "@/types/api";
+import { displaySubjectName } from "@/lib/subject-display";
 
 type SessionTableProps = { sessions: LearningSession[]; subjects: Subject[] };
 
 export function SessionTable({ sessions, subjects }: SessionTableProps) {
   const router = useRouter();
-  const names = new Map(subjects.map((subject) => [subject.id, subject.name]));
+  const names = new Map(subjects.map((subject) => [subject.id, displaySubjectName(subject.name)]));
   if (!sessions.length) return <p className="empty-state">No learning sessions match these filters.</p>;
 
   return (

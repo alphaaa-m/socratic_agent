@@ -1,0 +1,145 @@
+{
+  "description": "Gold set for Phase 8 retrieval quality evaluation. Each query has a representative expected chunk.",
+  "queries": [
+    {
+      "id": 1,
+      "query": "What is photosynthesis?",
+      "expected_chunk_contains": "photosynthesis",
+      "expected_chunk": "Photosynthesis is the process by which plants, algae, and some bacteria convert light energy into chemical energy. Chlorophyll captures light, which powers reactions that use water and carbon dioxide to produce glucose and release oxygen. The glucose stores energy that the organism can use for growth and cellular processes.",
+      "subject_hint": "biology"
+    },
+    {
+      "id": 2,
+      "query": "Explain the process of cellular respiration",
+      "expected_chunk_contains": "cellular respiration",
+      "expected_chunk": "Cellular respiration releases usable energy from glucose. Glycolysis begins in the cytoplasm, and later stages, including the citric acid cycle and oxidative phosphorylation, occur mainly in mitochondria in eukaryotic cells. When oxygen is available, oxygen accepts electrons at the end of the electron transport chain, enabling substantial ATP production.",
+      "subject_hint": "biology"
+    },
+    {
+      "id": 3,
+      "query": "What is a linked list?",
+      "expected_chunk_contains": "linked list",
+      "expected_chunk": "A linked list is a sequence of nodes in which each node stores data and a reference to another node. In a singly linked list, each node points to the next node, while a doubly linked list also points to the previous node. Inserting or removing a node can be efficient when its position is known.",
+      "subject_hint": "data_structures"
+    },
+    {
+      "id": 4,
+      "query": "How does binary search work?",
+      "expected_chunk_contains": "binary search",
+      "expected_chunk": "Binary search finds a target in a sorted collection by comparing it with the middle element. If the target is smaller or larger, the algorithm discards the half that cannot contain it and repeats on the remaining interval. Each step roughly halves the search space, giving logarithmic time complexity, O(log n).",
+      "subject_hint": "algorithms"
+    },
+    {
+      "id": 5,
+      "query": "Explain Newton's second law of motion",
+      "expected_chunk_contains": "Newton",
+      "expected_chunk": "Newton's second law states that an object's acceleration depends on the net force applied to it and its mass. It is commonly written as F = ma, where F is net force, m is mass, and a is acceleration. Acceleration points in the direction of the net force; for a fixed force, greater mass means less acceleration.",
+      "subject_hint": "physics"
+    },
+    {
+      "id": 6,
+      "query": "What is the difference between TCP and UDP?",
+      "expected_chunk_contains": "TCP",
+      "expected_chunk": "TCP is a connection-oriented transport protocol that provides reliable, ordered delivery using acknowledgments and retransmissions. UDP is connectionless and does not guarantee delivery or ordering, but it has lower overhead and can suit applications that prefer timeliness over retransmission, such as live audio or video. The appropriate protocol depends on the application's needs.",
+      "subject_hint": "networking"
+    },
+    {
+      "id": 7,
+      "query": "What is polymorphism in object-oriented programming?",
+      "expected_chunk_contains": "polymorphism",
+      "expected_chunk": "Polymorphism in object-oriented programming lets different types be used through a shared interface while responding according to their own implementations. For example, several shape classes can implement an area method, and code can call that method on each shape without needing to know its concrete class. This supports extensible, loosely coupled designs.",
+      "subject_hint": "oop"
+    },
+    {
+      "id": 8,
+      "query": "Explain the concept of normalization in databases",
+      "expected_chunk_contains": "normalization",
+      "expected_chunk": "Database normalization organizes relational data to reduce unnecessary duplication and prevent update, insertion, and deletion anomalies. It commonly involves dividing data into related tables and defining keys and relationships. Normal forms provide progressively stronger rules; the appropriate level balances consistency with query simplicity and performance.",
+      "subject_hint": "databases"
+    },
+    {
+      "id": 9,
+      "query": "What is the Pythagorean theorem?",
+      "expected_chunk_contains": "Pythagorean",
+      "expected_chunk": "The Pythagorean theorem applies to right-angled triangles. If a and b are the lengths of the two legs and c is the hypotenuse opposite the right angle, then a squared plus b squared equals c squared: a² + b² = c². It can be used to find a missing side when the other two side lengths are known.",
+      "subject_hint": "mathematics"
+    },
+    {
+      "id": 10,
+      "query": "How does natural selection drive evolution?",
+      "expected_chunk_contains": "natural selection",
+      "expected_chunk": "Natural selection occurs when individuals with heritable variations differ in survival or reproductive success. If a variation helps individuals leave more offspring in a particular environment, the associated traits can become more common over generations. Selection acts on individuals, while populations evolve as the frequencies of inherited traits change.",
+      "subject_hint": "biology"
+    },
+    {
+      "id": 11,
+      "query": "Explain the concept of recursion in programming",
+      "expected_chunk_contains": "recursion",
+      "expected_chunk": "Recursion is a programming technique in which a function solves a problem by calling itself on smaller or simpler inputs. A correct recursive function needs a base case that stops further calls and a recursive step that moves toward that case. Without progress toward a base case, recursion can continue until the program runs out of call-stack space.",
+      "subject_hint": "programming"
+    },
+    {
+      "id": 12,
+      "query": "What is the role of mitochondria in the cell?",
+      "expected_chunk_contains": "mitochondria",
+      "expected_chunk": "Mitochondria are organelles that carry out many stages of aerobic cellular respiration in eukaryotic cells. Their inner membrane contains the electron transport chain and ATP synthase, which use a proton gradient to produce ATP during oxidative phosphorylation. Mitochondria also have their own DNA and are involved in additional cellular processes.",
+      "subject_hint": "biology"
+    },
+    {
+      "id": 13,
+      "query": "How does a hash table work?",
+      "expected_chunk_contains": "hash",
+      "expected_chunk": "A hash table stores key-value pairs by applying a hash function to each key to choose an array location, often called a bucket. Different keys can map to the same bucket, creating a collision; implementations handle collisions with methods such as chaining or probing. With a good hash function and suitable resizing, lookup is typically constant time on average.",
+      "subject_hint": "data_structures"
+    },
+    {
+      "id": 14,
+      "query": "What is the difference between stack and heap memory?",
+      "expected_chunk_contains": "stack",
+      "expected_chunk": "The call stack tracks active function calls and commonly stores call frames, including local variables with automatic lifetimes. Heap memory is used for dynamically allocated objects whose lifetimes are not tied directly to one function call. Exact allocation and reclamation behavior depends on the programming language and runtime.",
+      "subject_hint": "programming"
+    },
+    {
+      "id": 15,
+      "query": "Explain supply and demand in economics",
+      "expected_chunk_contains": "supply",
+      "expected_chunk": "Supply describes how much of a good producers are willing to sell at different prices, while demand describes how much consumers are willing to buy. In a basic competitive-market model, the equilibrium price is where quantity supplied equals quantity demanded. Changes in costs, preferences, income, or other conditions can shift either curve.",
+      "subject_hint": "economics"
+    },
+    {
+      "id": 16,
+      "query": "What is machine learning?",
+      "expected_chunk_contains": "machine learning",
+      "expected_chunk": "Machine learning is a field in which computer systems use data to learn patterns for tasks such as prediction or classification. During training, an algorithm adjusts a model using examples and an objective; the resulting model is evaluated on data not used for training to estimate how well it generalizes. Data quality and task design strongly affect results.",
+      "subject_hint": "ai"
+    },
+    {
+      "id": 17,
+      "query": "Explain the water cycle",
+      "expected_chunk_contains": "water cycle",
+      "expected_chunk": "The water cycle describes the continuous movement of water through Earth's atmosphere, surface, and subsurface. Solar energy drives evaporation from bodies of water and transpiration from plants. Water vapor cools and condenses into clouds, then returns as precipitation; water may collect in rivers and oceans, infiltrate the ground, or later evaporate again.",
+      "subject_hint": "earth_science"
+    },
+    {
+      "id": 18,
+      "query": "What is an SQL JOIN?",
+      "expected_chunk_contains": "JOIN",
+      "expected_chunk": "An SQL JOIN combines rows from tables using a related column or join condition. An INNER JOIN returns rows that match in both tables; a LEFT JOIN keeps every row from the left table and includes matching right-side values when available. Choosing the join type determines how unmatched rows appear in the result.",
+      "subject_hint": "databases"
+    },
+    {
+      "id": 19,
+      "query": "How does encryption protect data?",
+      "expected_chunk_contains": "encryption",
+      "expected_chunk": "Encryption transforms readable plaintext into ciphertext using an algorithm and a key, making the data unintelligible to parties without the required key. Symmetric encryption uses the same secret key to encrypt and decrypt, while public-key systems use related public and private keys. Secure key management is essential to protecting encrypted information.",
+      "subject_hint": "security"
+    },
+    {
+      "id": 20,
+      "query": "What is the central dogma of molecular biology?",
+      "expected_chunk_contains": "central dogma",
+      "expected_chunk": "The central dogma describes the usual flow of genetic information from DNA to RNA to protein. Transcription copies information from DNA into RNA, and translation uses messenger RNA to assemble a protein from amino acids. This is a useful foundational model, though biological systems include important exceptions and additional forms of regulation.",
+      "subject_hint": "biology"
+    }
+  ]
+}

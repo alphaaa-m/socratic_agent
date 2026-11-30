@@ -30,6 +30,7 @@ export function Sidebar() {
             <p className="nav-label">Admin</p>
             {link("Subjects", "/admin/subjects")}
             {link("Users", "/admin/users")}
+            {link("Documents", "/admin/documents")}
           </>
         )}
       </nav>

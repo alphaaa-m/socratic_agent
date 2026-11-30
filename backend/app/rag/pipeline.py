@@ -1,13 +1,7 @@
-"""Phase 7 stubs (docs Sec 17)."""
+"""Phase 7 RAG pipeline re-exports (docs §17)."""
 
+from app.rag.chunking import split as chunk_text
+from app.rag.ingestion import ingest_document
+from app.rag.loaders import load_text as load_document
 
-def chunk_text(*args, **kwargs):
-    raise NotImplementedError("TODO(phase-7): split document text into overlapping chunks")
-
-
-def load_document(*args, **kwargs):
-    raise NotImplementedError("TODO(phase-7): extract text from PDF/TXT/MD")
-
-
-def ingest_document(*args, **kwargs):
-    raise NotImplementedError("TODO(phase-7): extract, chunk, embed, index pipeline")
+__all__ = ["chunk_text", "ingest_document", "load_document"]

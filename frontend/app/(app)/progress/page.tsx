@@ -7,6 +7,7 @@ import { MasteryCard } from "@/components/progress/MasteryCard";
 import { TrendChart } from "@/components/progress/TrendChart";
 import { WeaknessList } from "@/components/progress/WeaknessList";
 import { useProgressOverview, useSubjectProgress } from "@/hooks/useProgress";
+import { displaySubjectName } from "@/lib/subject-display";
 
 export default function ProgressPage() {
   const overview = useProgressOverview();
@@ -41,7 +42,7 @@ export default function ProgressPage() {
         {subjects.length ? (
           <>
             <div className="subject-tabs" role="tablist" aria-label="Progress by subject">
-              {subjects.map((subject) => <button key={subject.subject_id} type="button" role="tab" aria-selected={selectedSubject === subject.subject_id} className={selectedSubject === subject.subject_id ? "active" : ""} onClick={() => setSelectedSubject(subject.subject_id)}>{subject.subject_name}</button>)}
+              {subjects.map((subject) => <button key={subject.subject_id} type="button" role="tab" aria-selected={selectedSubject === subject.subject_id} className={selectedSubject === subject.subject_id ? "active" : ""} onClick={() => setSelectedSubject(subject.subject_id)}>{displaySubjectName(subject.subject_name)}</button>)}
             </div>
             {trend.isLoading ? <p className="muted">Loading score trend…</p> : trend.error ? <p className="form-error" role="alert">{trend.error.message}</p> : <TrendChart scores={trend.data?.recent_scores ?? []} />}
           </>

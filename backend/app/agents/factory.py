@@ -1,16 +1,21 @@
 """Agent factory for a deterministic test gateway or a configured provider."""
 
+import logging
+
 from app.agents.llm_factory import build_chat_model
 from app.agents.llm_gateway import FakeGateway, LangChainGateway
 from app.agents.socratic_agent import SocraticAgent
-from app.rag.retriever import NullRetriever
+from app.rag.retriever import KnowledgeRetriever, NullRetriever, UnavailableRetriever
+
+logger = logging.getLogger(__name__)
 
 
-def build_agent(settings, gateway=None):
+def build_agent(settings, gateway=None, retriever=None, session_factory=None):
     """Build the single SocraticAgent.
 
-    `gateway` is injectable so tests can pass a FakeGateway cleanly.
     ``gateway`` stays injectable so all unit and API tests can remain offline.
+    ``retriever`` is injectable for tests; if not provided, the factory builds
+    the real retriever when ``RAG_ENABLED=true``.
     """
     if gateway is not None:
         gw = gateway
@@ -20,5 +25,36 @@ def build_agent(settings, gateway=None):
         tutor_model = build_chat_model(settings, settings.llm_temperature)
         judge_model = build_chat_model(settings, 0)
         gw = LangChainGateway(tutor_model, judge_model)
-    retriever = NullRetriever()
-    return SocraticAgent(gw, retriever, settings)
+
+    if retriever is not None:
+        ret = retriever
+    elif getattr(settings, "rag_enabled", False):
+        ret = _build_retriever(settings, session_factory)
+    else:
+        ret = NullRetriever()
+
+    return SocraticAgent(gw, ret, settings)
+
+
+def _build_retriever(settings, session_factory=None):
+    """Build the real KnowledgeRetriever backed by FAISS."""
+    try:
+        from app.rag.embeddings import get_embeddings
+        from app.rag.vector_store_faiss import FaissVectorStore
+
+        if session_factory is None:
+            from app.database.session import SessionLocal
+
+            session_factory = SessionLocal
+
+        embeddings = get_embeddings(settings)
+        store = FaissVectorStore(settings.faiss_index_dir, embeddings, dim=384)
+        return KnowledgeRetriever(
+            store=store,
+            session_factory=session_factory,
+            k=settings.rag_top_k,
+            min_score=settings.rag_min_score,
+        )
+    except Exception:
+        logger.exception("failed to build RAG retriever; retrieval will be reported as unavailable")
+        return UnavailableRetriever()

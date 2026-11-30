@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { useCreateSubject, useSubjects, useUpdateSubject } from "@/hooks/useSubjects";
 import { useCurrentUser } from "@/hooks/useUsers";
 import type { Subject } from "@/types/api";
+import { displaySubjectName } from "@/lib/subject-display";
 
 export default function AdminSubjectsPage() {
   const { data: user, isLoading: loadingUser } = useCurrentUser();
@@ -66,7 +67,7 @@ export default function AdminSubjectsPage() {
           <thead><tr><th>Subject</th><th>Description</th><th>State</th><th>Actions</th></tr></thead>
           <tbody>{subjects.data?.map((subject) => (
             <tr key={subject.id}>
-              <td>{subject.name}</td><td>{subject.description || "—"}</td>
+              <td>{displaySubjectName(subject.name)}</td><td>{subject.description || "—"}</td>
               <td><span className={`status-badge ${subject.is_active ? "active" : "abandoned"}`}>{subject.is_active ? "active" : "retired"}</span></td>
               <td className="actions"><button type="button" onClick={() => setEditing({ ...subject })}>Edit</button><button type="button" disabled={update.isPending} onClick={() => update.mutate({ subjectId: subject.id, body: { is_active: !subject.is_active } }, { onError: (reason) => setError(reason.message) })}>{subject.is_active ? "Retire" : "Reactivate"}</button></td>
             </tr>
@@ -75,8 +76,8 @@ export default function AdminSubjectsPage() {
       </div>
       {editing && (
         <form className="admin-form" onSubmit={saveEdit}>
-          <h2>Edit {editing.name}</h2>
-          <label>Subject name<input value={editing.name} maxLength={120} onChange={(event) => setEditing({ ...editing, name: event.target.value })} /></label>
+          <h2>Edit {displaySubjectName(editing.name)}</h2>
+          <label>Subject name<input value={displaySubjectName(editing.name)} maxLength={120} onChange={(event) => setEditing({ ...editing, name: event.target.value })} /></label>
           <label>Description<textarea value={editing.description ?? ""} onChange={(event) => setEditing({ ...editing, description: event.target.value })} /></label>
           <div className="actions"><button className="primary-button inline-button" disabled={update.isPending}>{update.isPending ? "Saving…" : "Save changes"}</button><button type="button" onClick={() => setEditing(null)}>Cancel</button></div>
         </form>

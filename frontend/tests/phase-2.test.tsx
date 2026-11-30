@@ -73,6 +73,29 @@ describe("Phase 2 student interface", () => {
     expect(mocks.createSubject).toHaveBeenCalledWith({ name: "Astronomy", description: null }, expect.any(Object));
   });
 
+  it("capitalizes Physics in the subject list and session filter dropdown", () => {
+    mocks.subjectResult.mockReturnValue({
+      data: [{ id: "physics-id", name: "physics", description: null, is_active: true, owner_id: null, is_default: true, created_at: "2026-01-01" }],
+      isLoading: false,
+      error: null,
+    });
+    const { unmount } = render(<SubjectsPage />);
+    expect(screen.getByRole("heading", { name: "Physics" })).toBeInTheDocument();
+    unmount();
+
+    const { unmount: unmountFilters } = render(
+      <SessionFilters
+        subjects={[{ id: "physics-id", name: "physics", description: null, is_active: true, owner_id: null, is_default: true, created_at: "2026-01-01" }]}
+        subjectId=""
+        status=""
+        onSubjectChange={vi.fn()}
+        onStatusChange={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("option", { name: "Physics" })).toBeInTheDocument();
+    unmountFilters();
+  });
+
   it("shows subject loading, empty, and error states", () => {
     mocks.subjectResult.mockReturnValueOnce({ data: [], isLoading: true, error: null });
     const { rerender } = render(<SubjectsPage />);

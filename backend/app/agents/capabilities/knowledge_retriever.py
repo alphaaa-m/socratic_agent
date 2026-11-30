@@ -1,9 +1,17 @@
-"""RAG retriever wrapper -- Phase 7 (docs Sec 17)."""
+"""RAG retriever wrapper -- Phase 7 (docs §17).
+
+Thin wrapper that delegates to the injected retriever.
+"""
 
 
-class KnowledgeRetriever:
+class KnowledgeRetrieverCapability:
+    """Thin wrapper around the retriever for the agent capabilities layer."""
+
     def __init__(self, retriever=None):
         self.retriever = retriever
 
     def retrieve(self, subject_id: str, query: str):
-        raise NotImplementedError("TODO(phase-7): FAISS top-K retrieval for subject")
+        """Delegate to the underlying retriever."""
+        if self.retriever is None:
+            return [], "off"
+        return self.retriever.retrieve(subject_id, query)

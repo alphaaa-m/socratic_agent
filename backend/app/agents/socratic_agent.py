@@ -1,5 +1,7 @@
 """Database-free orchestration for one Socratic tutoring turn."""
 
+import logging
+
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agents.capabilities.adaptive_controller import AdaptiveController
@@ -18,6 +20,8 @@ from app.agents.schemas import (
     SessionSummary,
     TutorReply,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SocraticAgent:
@@ -70,15 +74,34 @@ class SocraticAgent:
         # Evaluation branch (§14.4)
         # ------------------------------------------------------------------
         if turn.kind == "question" and turn.is_first_turn:
-            # Stage 4-5: set core question and starting difficulty
             state.core_question = turn.student_message
             state.difficulty = self.levels.initial_difficulty(turn.profile.current_level)
             difficulty_used = state.difficulty
 
-        elif turn.kind == "response":
+        # ------------------------------------------------------------------
+        # Closing path for sessions resolved on a previous turn
+        # ------------------------------------------------------------------
+        if state.resolved:
+            reply = self.dialogue.closing_reply(turn, state, evaluation)
+            state.last_agent_question = reply.message
+            state.turn_index += 1
+            return self._output(reply, None, None, difficulty_used, state, learner, [], "off")
+
+        # Retrieval is shared by the evaluator and tutor prompts.  It occurs
+        # after setting the initial core question so the query includes it.
+        try:
+            chunks, rag_status = self.retriever.retrieve(
+                subject_id=turn.subject_id,
+                query=self.memory.retrieval_query(turn, state),
+            )
+        except Exception:
+            logger.exception("knowledge retrieval failed; continuing without retrieved context")
+            chunks, rag_status = [], "error"
+
+        if turn.kind == "response":
             # Stages 10-13: evaluate → normalize → adapt → update level
             difficulty_used = state.difficulty
-            evaluation = self.evaluator.evaluate(turn, state)
+            evaluation = self.evaluator.evaluate(turn, state, chunks)
             evaluation = self.misconceptions.normalize(evaluation)
             performance = self.adaptive.apply(state, evaluation)
             learner = self.levels.update(turn.profile, performance, difficulty_used)
@@ -92,21 +115,19 @@ class SocraticAgent:
         mode = self.adaptive.select_mode(state)
 
         # ------------------------------------------------------------------
-        # Closing path (resolved session skips retrieval)
+        # A response may resolve the session after retrieval and evaluation.
         # ------------------------------------------------------------------
         if state.resolved:
             reply = self.dialogue.closing_reply(turn, state, evaluation)
             state.last_agent_question = reply.message
             state.turn_index += 1
-            return self._output(reply, evaluation, performance, difficulty_used, state, learner, [], "off")
+            return self._output(
+                reply, evaluation, performance, difficulty_used, state, learner, chunks, rag_status
+            )
 
         # ------------------------------------------------------------------
         # Normal path: retrieve → build prompt → generate reply
         # ------------------------------------------------------------------
-        chunks, rag_status = self.retriever.retrieve(
-            subject_id=turn.subject_id,
-            query=self.memory.retrieval_query(turn, state),
-        )
         messages = self.prompts.tutor_messages(
             turn=turn,
             state=state,

@@ -22,8 +22,11 @@ langchain-openai>=0.2
 langchain-anthropic>=0.3
 langchain-groq>=0.2
 langchain-google-genai>=2.0
-# Phase 7 (RAG, HuggingFace embeddings) -- uncomment when needed:
-# langchain-huggingface>=0.1
-# sentence-transformers>=3.0
-# pypdf>=4.0
-# faiss-cpu>=1.8
+# Phase 7 (RAG, HuggingFace embeddings)
+langchain-community>=0.3
+langchain-huggingface>=0.1
+langchain-text-splitters>=0.3
+sentence-transformers>=3.0
+pypdf>=4.0
+faiss-cpu>=1.8
+python-magic-bin>=0.4
