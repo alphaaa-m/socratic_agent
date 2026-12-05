@@ -1,7 +1,8 @@
 """Prompt construction -- Phase 4 (docs Sec 16)."""
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
+from app.agents.capabilities.prompt_safety import neutralize_untrusted_delimiters
 from app.agents.prompts import (
     MEMORY_TEMPLATE,
     MODE_INSTRUCTIONS,
@@ -16,7 +17,6 @@ from app.agents.prompts import (
 # Calibration thresholds (§15.5)
 _CALIBRATION_HIGH_GAP = 0.40
 _CALIBRATION_LOW_GAP = -0.40
-
 
 def _calibration_label(
     confidence: float | None,
@@ -50,7 +50,7 @@ class PromptBuilder:
             self._memory_layer(state),
             self._reference_material_layer(chunks),
             self._mode_layer(state, mode),
-            *history[-10:],
+            *self._history_layer(history),
             self._student_message_layer(turn),
             self._output_layer(),
         ]
@@ -79,8 +79,10 @@ class PromptBuilder:
                 difficulty=state.difficulty,
                 hint_level=state.hint_level,
                 calibration=calibration,
-                recurring_misconceptions=", ".join(recurring) or "none",
-                learning_preferences=preferences,
+                recurring_misconceptions=neutralize_untrusted_delimiters(
+                    ", ".join(recurring) or "none"
+                ),
+                learning_preferences=neutralize_untrusted_delimiters(str(preferences)),
             )
         )
 
@@ -88,17 +90,27 @@ class PromptBuilder:
     def _subject_context_layer(turn, state) -> SystemMessage:
         return SystemMessage(
             content=SUBJECT_CONTEXT_TEMPLATE.format(
-                subject_name=turn.subject_name,
-                subject_description=turn.subject_description or "(no description provided)",
-                core_question=state.core_question or "(not yet set)",
-                target_concepts=", ".join(state.target_concepts) or "not yet known",
+                subject_name=neutralize_untrusted_delimiters(turn.subject_name),
+                subject_description=neutralize_untrusted_delimiters(
+                    turn.subject_description or "(no description provided)"
+                ),
+                core_question=neutralize_untrusted_delimiters(
+                    state.core_question or "(not yet set)"
+                ),
+                target_concepts=neutralize_untrusted_delimiters(
+                    ", ".join(state.target_concepts) or "not yet known"
+                ),
             )
         )
 
     @staticmethod
     def _memory_layer(state) -> SystemMessage:
         return SystemMessage(
-            content=MEMORY_TEMPLATE.format(memory_summary=state.memory_summary or "(no summary yet)")
+            content=MEMORY_TEMPLATE.format(
+                memory_summary=neutralize_untrusted_delimiters(
+                    state.memory_summary or "(no summary yet)"
+                )
+            )
         )
 
     @staticmethod
@@ -111,7 +123,9 @@ class PromptBuilder:
             else:
                 title = getattr(chunk, "title", "Untitled")
                 content = getattr(chunk, "content", "")
-            references.append(f"[{index}] ({title}) {content}")
+            safe_title = neutralize_untrusted_delimiters(str(title))
+            safe_content = neutralize_untrusted_delimiters(str(content))
+            references.append(f"[{index}] ({safe_title}) {safe_content}")
         material = "\n".join(references) if references else NO_REFERENCE_MATERIAL
         return SystemMessage(content=REFERENCE_MATERIAL_TEMPLATE.format(reference_material=material))
 
@@ -126,7 +140,20 @@ class PromptBuilder:
 
     @staticmethod
     def _student_message_layer(turn) -> HumanMessage:
-        return HumanMessage(content=f"<student_message>{turn.student_message}</student_message>")
+        student_message = neutralize_untrusted_delimiters(turn.student_message)
+        return HumanMessage(content=f"<student_message>{student_message}</student_message>")
+
+    @staticmethod
+    def _history_layer(history) -> list:
+        """Re-wrap persisted messages so an earlier turn cannot escape its block."""
+        result = []
+        for message in history[-10:]:
+            is_student = isinstance(message, HumanMessage) or getattr(message, "type", None) == "human"
+            role = "student" if is_student else "tutor"
+            content = neutralize_untrusted_delimiters(str(getattr(message, "content", "")))
+            wrapped = f'<conversation_message role="{role}">{content}</conversation_message>'
+            result.append(HumanMessage(content=wrapped) if is_student else AIMessage(content=wrapped))
+        return result
 
     @staticmethod
     def _output_layer() -> SystemMessage:

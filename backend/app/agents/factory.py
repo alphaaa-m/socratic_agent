@@ -20,10 +20,14 @@ def build_agent(settings, gateway=None, retriever=None, session_factory=None):
     if gateway is not None:
         gw = gateway
     elif settings.llm_provider == "fake":
-        gw = FakeGateway()
+        gw = FakeGateway(
+            resolve_after_evaluations=getattr(settings, "fake_gateway_resolve_after", 0)
+        )
     else:
         tutor_model = build_chat_model(settings, settings.llm_temperature)
-        judge_model = build_chat_model(settings, 0)
+        judge_model = build_chat_model(
+            settings, 0, model_name=getattr(settings, "judge_model", None)
+        )
         gw = LangChainGateway(tutor_model, judge_model)
 
     if retriever is not None:

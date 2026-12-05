@@ -9,7 +9,7 @@ import {
   refreshCookieMaxAge,
 } from "@/lib/auth-cookies";
 
-type RouteContext = { params: { path: string[] } };
+type RouteContext = { params: Promise<{ path: string[] }> };
 type Tokens = { access_token: string; refresh_token: string; expires_in: number };
 
 function responseFromBackend(response: Response, body: ArrayBuffer) {
@@ -49,7 +49,8 @@ async function forward(
 }
 
 async function handle(request: NextRequest, { params }: RouteContext) {
-  const path = params.path.map((segment) => encodeURIComponent(segment)).join("/");
+  const { path: pathSegments } = await params;
+  const path = pathSegments.map((segment) => encodeURIComponent(segment)).join("/");
   // Token endpoints are server-only: the login and refresh APIs return JWTs.
   if (path === "auth/login" || path === "auth/refresh") {
     return NextResponse.json(

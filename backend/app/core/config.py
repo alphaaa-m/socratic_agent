@@ -21,9 +21,14 @@ class Settings(BaseSettings):
     # "fake" is used for tests and Phase 3 (FakeGateway). Real providers from Phase 4.
     llm_provider: Literal["openai", "anthropic", "groq", "gemini", "fake"] = "fake"
     llm_model: str = "fake"
+    # Offline evaluation uses a different judge model when one is configured.
+    judge_model: str | None = None
     llm_temperature: float = 0.3
     llm_timeout_seconds: int = 30
     llm_max_retries: int = 2
+    # Test/E2E only: let the deterministic gateway resolve after N answers.
+    # Zero keeps the original Phase 3 behaviour (never auto-resolve).
+    fake_gateway_resolve_after: int = 0
     openai_api_key: SecretStr | None = None
     anthropic_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None

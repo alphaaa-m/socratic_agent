@@ -88,6 +88,8 @@ def test_summary_prompt_includes_assessments_and_unresolved_answer_rule():
     assert "performance=0.490" in prompt
     assert "treats rounded values as exact" in prompt
     assert "do not state or imply the final answer" in prompt
+    assert "<session_conversation>" in prompt
+    assert "<assessment_data>" in prompt
 
 
 def test_llm_failure_does_not_prevent_summary():

@@ -1,52 +1,452 @@
 [
   {
+    "id": "math-01",
     "subject": "Basic Mathematics",
-    "core_question": "How do you add fractions with unlike denominators?",
-    "reference_final_answer": "Use a common denominator, rewrite both fractions equivalently, add the numerators, and simplify."
+    "profile": "weak",
+    "core_question": "How do you add the fractions 1/2 and 1/3?",
+    "reference_final_answer": "Rewrite both fractions with the common denominator 6, so 1/2 = 3/6 and 1/3 = 2/6, then add the numerators to get 5/6.",
+    "key_concepts": ["common denominator", "equivalent fractions", "adding numerators"],
+    "student_answers": [
+      "I think I just add the top numbers and the bottom numbers, so 2/5.",
+      "Maybe the denominators have to match, but I am not sure how to do that.",
+      "Six is a multiple of both denominators. Does that help?",
+      "1/2 is 3/6 and 1/3 is 2/6, so the sum is 5/6."
+    ],
+    "expected_adaptation": "down"
   },
   {
+    "id": "math-02",
     "subject": "Basic Mathematics",
+    "profile": "weak",
     "core_question": "Why is division by zero undefined?",
-    "reference_final_answer": "No number multiplied by zero can produce a nonzero dividend, so no inverse operation exists."
+    "reference_final_answer": "Division asks how many groups of the divisor fit into the dividend. If the divisor is zero, no number of zero-sized groups can multiply back to a nonzero dividend, so no such number exists.",
+    "key_concepts": ["inverse of multiplication", "no solution", "undefined"],
+    "student_answers": [
+      "Because you cannot divide something into zero groups?",
+      "Maybe the answer is zero, since zero times anything is zero.",
+      "I do not really see why multiplication matters here.",
+      "If 6 divided by 0 were x, then 0 times x would have to equal 6, which is impossible."
+    ],
+    "expected_adaptation": "down"
   },
   {
+    "id": "math-03",
     "subject": "Basic Mathematics",
+    "profile": "average",
     "core_question": "What does the slope of a line represent?",
-    "reference_final_answer": "It represents the vertical change divided by the horizontal change between two points."
+    "reference_final_answer": "Slope is the change in y divided by the change in x between two points, so it measures how steeply the line rises or falls.",
+    "key_concepts": ["rise over run", "change in y", "change in x", "steepness"],
+    "student_answers": [
+      "It is something about how slanted the line is.",
+      "Maybe it is the y-value where the line starts?",
+      "I think you look at how much y changes when x changes.",
+      "Slope is rise over run: the change in y divided by the change in x."
+    ],
+    "expected_adaptation": "none"
   },
   {
-    "subject": "Python Programming",
-    "core_question": "Why can a Python list be changed after it is assigned to another variable?",
-    "reference_final_answer": "Both variable names can reference the same mutable list object."
+    "id": "math-04",
+    "subject": "Basic Mathematics",
+    "profile": "strong",
+    "core_question": "How do you solve the equation 2x + 3 = 9?",
+    "reference_final_answer": "Subtract 3 from both sides to get 2x = 6, then divide both sides by 2 to get x = 3.",
+    "key_concepts": ["inverse operations", "subtract 3", "divide by 2", "check the solution"],
+    "student_answers": [
+      "I would subtract 3 from both sides, which gives 2x = 6.",
+      "Then I divide by 2, so x = 3.",
+      "Checking it: 2 times 3 plus 3 is 9, so it works.",
+      "The solution is x = 3 because I undid the operations in reverse order."
+    ],
+    "expected_adaptation": "up"
   },
   {
-    "subject": "Python Programming",
+    "id": "math-05",
+    "subject": "Basic Mathematics",
+    "profile": "average",
+    "core_question": "How do you find the area of a circle?",
+    "reference_final_answer": "The area is pi times the radius squared, A = pi r squared. Square the radius first, then multiply by pi.",
+    "key_concepts": ["pi", "radius", "square the radius", "area formula"],
+    "student_answers": [
+      "I remember there is a pi in the formula.",
+      "Is it pi times the radius, or pi times the radius squared?",
+      "The radius is half the diameter, right?",
+      "The area is pi times the radius squared: square the radius, then multiply by pi."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "math-06",
+    "subject": "Basic Mathematics",
+    "profile": "weak",
+    "core_question": "How do you convert the fraction 3/8 to a decimal?",
+    "reference_final_answer": "Divide the numerator by the denominator: 3 divided by 8 equals 0.375.",
+    "key_concepts": ["numerator", "denominator", "division", "decimal"],
+    "student_answers": [
+      "I think you multiply 3 and 8.",
+      "Maybe you divide 8 by 3 instead?",
+      "I am not sure which number goes inside the division bracket.",
+      "You divide the numerator by the denominator, so 3 divided by 8 is 0.375."
+    ],
+    "expected_adaptation": "down"
+  },
+  {
+    "id": "math-07",
+    "subject": "Basic Mathematics",
+    "profile": "average",
+    "core_question": "What is the difference between a ratio and a proportion?",
+    "reference_final_answer": "A ratio compares two quantities, while a proportion states that two ratios are equal.",
+    "key_concepts": ["ratio compares", "proportion equates", "equivalent ratios"],
+    "student_answers": [
+      "A ratio is like 3 to 4, and a proportion is maybe the same thing?",
+      "I think a proportion has an equals sign.",
+      "So a ratio compares two amounts and a proportion says two ratios are equal?",
+      "A ratio compares two quantities; a proportion is an equation saying two ratios are equal."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "math-08",
+    "subject": "Basic Mathematics",
+    "profile": "strong",
+    "core_question": "How do you simplify the expression x^3 times x^2?",
+    "reference_final_answer": "When multiplying powers with the same base, add the exponents, so x^3 times x^2 equals x^5.",
+    "key_concepts": ["same base", "add exponents", "product rule"],
+    "student_answers": [
+      "The bases are the same, so I add the exponents.",
+      "That gives x to the fifth power.",
+      "It is not x to the sixth, because the rule is addition, not multiplication.",
+      "x^3 times x^2 is x^(3+2), which is x^5."
+    ],
+    "expected_adaptation": "up"
+  },
+  {
+    "id": "math-09",
+    "subject": "Basic Mathematics",
+    "profile": "average",
+    "core_question": "What is the correct order of operations for 2 + 3 times 4?",
+    "reference_final_answer": "Multiplication comes before addition, so 3 times 4 is 12, and 2 plus 12 is 14.",
+    "key_concepts": ["multiplication first", "addition second", "parentheses"],
+    "student_answers": [
+      "I think you go left to right, so 2 plus 3 is 5, then times 4 is 20.",
+      "But maybe multiplication is supposed to happen first?",
+      "If multiplication is first, then it is 2 plus 12.",
+      "Multiplication comes before addition, so the answer is 14."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "math-10",
+    "subject": "Basic Mathematics",
+    "profile": "weak",
+    "core_question": "How do you find a 20 percent increase of 50?",
+    "reference_final_answer": "Find 20 percent of 50, which is 10, and add it to 50 to get 60. Equivalently, multiply 50 by 1.20.",
+    "key_concepts": ["percent of a number", "add the increase", "multiply by 1.20"],
+    "student_answers": [
+      "I think you just add 20 to 50 and get 70.",
+      "Maybe you multiply 50 by 20?",
+      "Twenty percent means twenty out of one hundred, right?",
+      "Twenty percent of 50 is 10, so the increased amount is 50 plus 10, which is 60."
+    ],
+    "expected_adaptation": "down"
+  },
+  {
+    "id": "python-01",
+    "subject": "Python",
+    "profile": "strong",
+    "core_question": "Why can a Python list change after it is assigned to another variable?",
+    "reference_final_answer": "Both variable names can refer to the same mutable list object, so a change made through one name is visible through the other.",
+    "key_concepts": ["reference", "mutable object", "aliasing"],
+    "student_answers": [
+      "Because assignment copies the reference, not the list itself.",
+      "The two names point to the same list object in memory.",
+      "Lists are mutable, so changing one name changes the shared object.",
+      "Both variables reference the same mutable list, which is why the change appears in both."
+    ],
+    "expected_adaptation": "up"
+  },
+  {
+    "id": "python-02",
+    "subject": "Python",
+    "profile": "average",
     "core_question": "When should a function return a value instead of printing it?",
-    "reference_final_answer": "Return a value when other code needs to use it; print only for display."
+    "reference_final_answer": "Return a value when other code needs to use it; print only when the purpose is to display text to the user.",
+    "key_concepts": ["return hands back a value", "print displays", "reuse"],
+    "student_answers": [
+      "Return is for when you need the result later.",
+      "Printing just shows it on the screen, right?",
+      "So return gives the value back to the caller and print only displays it?",
+      "A function should return a value when another part of the program needs it, and print when the goal is display."
+    ],
+    "expected_adaptation": "none"
   },
   {
-    "subject": "Python Programming",
+    "id": "python-03",
+    "subject": "Python",
+    "profile": "weak",
     "core_question": "What is the difference between == and is in Python?",
-    "reference_final_answer": "== compares values, while is compares object identity."
+    "reference_final_answer": "== compares values, while is checks whether two names refer to the same object.",
+    "key_concepts": ["value equality", "identity", "same object"],
+    "student_answers": [
+      "I think they are the same thing.",
+      "Maybe is compares the values too?",
+      "I have seen is used with None, but I do not know why.",
+      "== compares values, and is checks whether both names point to the same object."
+    ],
+    "expected_adaptation": "down"
   },
   {
-    "subject": "Introduction to Databases",
+    "id": "python-04",
+    "subject": "Python",
+    "profile": "strong",
+    "core_question": "Why does 0.1 + 0.2 sometimes not equal 0.3 in Python?",
+    "reference_final_answer": "Many decimal fractions cannot be represented exactly in binary floating point, so the stored values are approximations and their sum can differ slightly from 0.3.",
+    "key_concepts": ["binary floating point", "approximation", "rounding"],
+    "student_answers": [
+      "Because floats are stored in binary and 0.1 is not exact.",
+      "The stored values are the nearest binary fractions, not the exact decimals.",
+      "Adding the approximations can produce a tiny error near 0.3.",
+      "Decimal fractions like 0.1 cannot be represented exactly in binary floating point, so the sum is only approximately 0.3."
+    ],
+    "expected_adaptation": "up"
+  },
+  {
+    "id": "python-05",
+    "subject": "Python",
+    "profile": "weak",
+    "core_question": "Why is using a mutable default argument such as an empty list risky?",
+    "reference_final_answer": "The default list is created once when the function is defined, so every call shares and can mutate the same list.",
+    "key_concepts": ["default evaluated once", "shared object", "unexpected state"],
+    "student_answers": [
+      "I do not see the problem; each call should get a new list.",
+      "Maybe the list is reused because it is written in the function definition?",
+      "So the same list stays around between calls?",
+      "The default list is created once when the function is defined, so all calls share it and changes persist."
+    ],
+    "expected_adaptation": "down"
+  },
+  {
+    "id": "python-06",
+    "subject": "Python",
+    "profile": "average",
+    "core_question": "When should you use a for loop instead of a while loop?",
+    "reference_final_answer": "Use a for loop when iterating over a known sequence or a fixed number of items; use a while loop when repetition depends on a condition that may change.",
+    "key_concepts": ["known sequence", "condition", "iteration"],
+    "student_answers": [
+      "A for loop is for going through a list.",
+      "A while loop keeps going until something changes.",
+      "So use for when you know the items and while when you only know the condition?",
+      "Use for over a known sequence, and while when the stopping point depends on a condition."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "python-07",
+    "subject": "Python",
+    "profile": "strong",
+    "core_question": "What is the difference between a list and a tuple in Python?",
+    "reference_final_answer": "A list is mutable, while a tuple is immutable; an immutable tuple can be used as a dictionary key when its contents are hashable.",
+    "key_concepts": ["mutable", "immutable", "hashable", "dictionary key"],
+    "student_answers": [
+      "A list can be changed after creation, but a tuple cannot.",
+      "Because tuples are immutable, they can sometimes be dictionary keys.",
+      "Lists cannot be dictionary keys because their contents can change.",
+      "A list is mutable and a tuple is immutable, which lets a tuple serve as a hashable dictionary key."
+    ],
+    "expected_adaptation": "up"
+  },
+  {
+    "id": "python-08",
+    "subject": "Python",
+    "profile": "weak",
+    "core_question": "How should you use try and except when reading a file?",
+    "reference_final_answer": "Put only the file-reading operation that may fail inside try, catch the specific exception such as FileNotFoundError, and handle or report it without hiding unrelated errors.",
+    "key_concepts": ["try block", "specific exception", "handle errors", "avoid bare except"],
+    "student_answers": [
+      "I would wrap the whole program in try and use a bare except.",
+      "Maybe the except should catch every error so nothing crashes?",
+      "I think I should catch FileNotFoundError instead of everything.",
+      "Put the file read in try, catch FileNotFoundError specifically, and handle that error without hiding other problems."
+    ],
+    "expected_adaptation": "down"
+  },
+  {
+    "id": "python-09",
+    "subject": "Python",
+    "profile": "average",
+    "core_question": "When should you use d[key] instead of d.get(key) for a dictionary?",
+    "reference_final_answer": "Use d[key] when the key must exist so a missing key should raise KeyError; use d.get(key, default) when a missing key is acceptable.",
+    "key_concepts": ["KeyError", "default value", "key must exist"],
+    "student_answers": [
+      "d[key] gives an error if the key is missing.",
+      "d.get returns None if the key is missing, unless you give a default.",
+      "So use d[key] when the key should definitely be there?",
+      "Use d[key] when a missing key is a bug, and d.get with a default when a missing key is allowed."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "python-10",
+    "subject": "Python",
+    "profile": "weak",
+    "core_question": "Why does calling text.upper() not change a Python string?",
+    "reference_final_answer": "Strings are immutable, so upper returns a new string instead of changing the original; you must assign the result to a variable.",
+    "key_concepts": ["immutable", "returns a new string", "assignment"],
+    "student_answers": [
+      "I thought upper would change the string in place.",
+      "Maybe the method does nothing at all?",
+      "So the original stays the same because strings cannot be changed?",
+      "Strings are immutable, so upper returns a new string and I have to assign it to keep the result."
+    ],
+    "expected_adaptation": "down"
+  },
+  {
+    "id": "db-01",
+    "subject": "Databases",
+    "profile": "strong",
     "core_question": "Why does a table need a primary key?",
-    "reference_final_answer": "A primary key uniquely identifies each row and preserves entity integrity."
+    "reference_final_answer": "A primary key uniquely identifies each row and cannot be null, which preserves entity integrity and gives other tables a stable reference.",
+    "key_concepts": ["uniqueness", "not null", "entity integrity", "stable reference"],
+    "student_answers": [
+      "It uniquely identifies every row.",
+      "It also cannot be null, so every row has an identity.",
+      "That identity lets other tables reference a specific row reliably.",
+      "A primary key uniquely and non-null identifies each row, preserving entity integrity and providing a stable reference."
+    ],
+    "expected_adaptation": "up"
   },
   {
-    "subject": "Introduction to Databases",
-    "core_question": "What problem does normalization try to prevent?",
-    "reference_final_answer": "Normalization reduces redundant data and update, insertion, and deletion anomalies."
+    "id": "db-02",
+    "subject": "Databases",
+    "profile": "average",
+    "core_question": "What problem does database normalization try to prevent?",
+    "reference_final_answer": "Normalization reduces duplicated data and prevents update, insertion, and deletion anomalies by organizing related facts into separate tables.",
+    "key_concepts": ["duplication", "update anomaly", "insertion anomaly", "deletion anomaly"],
+    "student_answers": [
+      "It tries to avoid repeating the same data in many places.",
+      "If one copy changes, the others might become inconsistent.",
+      "So it prevents update problems and maybe deletion problems too?",
+      "Normalization reduces duplication and prevents update, insertion, and deletion anomalies."
+    ],
+    "expected_adaptation": "none"
   },
   {
-    "subject": "Introduction to Databases",
+    "id": "db-03",
+    "subject": "Databases",
+    "profile": "weak",
     "core_question": "How does an inner join combine two tables?",
-    "reference_final_answer": "It returns rows whose join-condition values match in both tables."
+    "reference_final_answer": "An inner join returns only the rows whose join keys match in both tables.",
+    "key_concepts": ["join condition", "matching rows", "both tables"],
+    "student_answers": [
+      "I think it just puts every row from both tables together.",
+      "Maybe it keeps rows only when the ids are equal?",
+      "What happens to rows that have no match?",
+      "An inner join returns only rows whose join keys match in both tables."
+    ],
+    "expected_adaptation": "down"
   },
   {
-    "subject": "Python Programming",
-    "core_question": "Why does floating-point arithmetic sometimes show an unexpected decimal?",
-    "reference_final_answer": "Many decimal fractions cannot be represented exactly in binary floating-point."
+    "id": "db-04",
+    "subject": "Databases",
+    "profile": "average",
+    "core_question": "What is the difference between WHERE and HAVING in SQL?",
+    "reference_final_answer": "WHERE filters individual rows before grouping, while HAVING filters groups after aggregation.",
+    "key_concepts": ["row filter", "group filter", "aggregation", "execution order"],
+    "student_answers": [
+      "Both filter results, but maybe at different times.",
+      "WHERE is used before grouping and HAVING after grouping?",
+      "So HAVING can filter on a count or sum?",
+      "WHERE filters rows before grouping, and HAVING filters groups after aggregation."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "db-05",
+    "subject": "Databases",
+    "profile": "strong",
+    "core_question": "What does a foreign key enforce?",
+    "reference_final_answer": "A foreign key references a key in another table and enforces that the relationship points to an existing row, protecting referential integrity.",
+    "key_concepts": ["references another table", "existing row", "referential integrity"],
+    "student_answers": [
+      "It points to a key in another table.",
+      "The database checks that the referenced row actually exists.",
+      "That prevents orphan rows and protects referential integrity.",
+      "A foreign key references an existing key in another table and enforces referential integrity."
+    ],
+    "expected_adaptation": "up"
+  },
+  {
+    "id": "db-06",
+    "subject": "Databases",
+    "profile": "average",
+    "core_question": "Why would you add an index to a database column?",
+    "reference_final_answer": "An index is an auxiliary structure that speeds up lookups on the indexed column, at the cost of extra storage and slower writes.",
+    "key_concepts": ["faster lookups", "storage cost", "slower writes"],
+    "student_answers": [
+      "It makes searching that column faster.",
+      "But it must use extra space to store the index.",
+      "And inserts or updates might be slower because the index has to change too?",
+      "An index speeds up lookups but costs storage and makes writes slower."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "db-07",
+    "subject": "Databases",
+    "profile": "weak",
+    "core_question": "What does the acronym ACID mean for a database transaction?",
+    "reference_final_answer": "Atomicity, consistency, isolation, and durability: the transaction completes as one unit, preserves rules, does not interfere with others, and survives failures.",
+    "key_concepts": ["atomicity", "consistency", "isolation", "durability"],
+    "student_answers": [
+      "I only remember that it is about transactions being safe.",
+      "Maybe the A means all or nothing?",
+      "I do not know the other letters.",
+      "ACID means atomicity, consistency, isolation, and durability, so a transaction completes as a unit and survives failures."
+    ],
+    "expected_adaptation": "down"
+  },
+  {
+    "id": "db-08",
+    "subject": "Databases",
+    "profile": "strong",
+    "core_question": "How do parameterized queries prevent SQL injection?",
+    "reference_final_answer": "Parameterized queries send user input as data separately from the SQL text, so the database never treats the input as executable SQL.",
+    "key_concepts": ["data not code", "bound parameters", "no string concatenation"],
+    "student_answers": [
+      "They keep the user input separate from the SQL command.",
+      "So the database treats the input as a value, not as SQL code.",
+      "That stops quotes or keywords in the input from changing the query.",
+      "Parameterized queries pass input as bound data, so the database never executes it as SQL."
+    ],
+    "expected_adaptation": "up"
+  },
+  {
+    "id": "db-09",
+    "subject": "Databases",
+    "profile": "average",
+    "core_question": "How is a one-to-many relationship represented in relational tables?",
+    "reference_final_answer": "The parent table has one row that many child rows can reference, and the foreign key is stored on the child table.",
+    "key_concepts": ["parent table", "child table", "foreign key on child"],
+    "student_answers": [
+      "One parent can have many children, like one customer with many orders.",
+      "Where does the link between them get stored?",
+      "I think the child row stores the parent id.",
+      "The parent has one row, many child rows reference it, and the foreign key sits on the child table."
+    ],
+    "expected_adaptation": "none"
+  },
+  {
+    "id": "db-10",
+    "subject": "Databases",
+    "profile": "weak",
+    "core_question": "Why does comparing a column to NULL with = not work as expected?",
+    "reference_final_answer": "NULL means unknown or absent, so comparisons with NULL produce unknown rather than true or false; use IS NULL or IS NOT NULL instead.",
+    "key_concepts": ["unknown", "three-valued logic", "IS NULL"],
+    "student_answers": [
+      "I think NULL is just an empty string.",
+      "Maybe col = NULL should work like any other comparison?",
+      "Why would the result not be true or false?",
+      "NULL means unknown, so comparisons with it are unknown; use IS NULL or IS NOT NULL instead."
+    ],
+    "expected_adaptation": "down"
   }
 ]

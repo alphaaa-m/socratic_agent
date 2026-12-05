@@ -114,6 +114,25 @@ describe("Phase 6 session summary and progress UI", () => {
     expect(fetch).toHaveBeenCalledWith("/api/proxy/sessions/session-1/end", expect.objectContaining({ method: "POST" }));
   });
 
+  it("keeps keyboard focus inside the end-session confirmation and restores it on cancel", () => {
+    render(<EndSessionButton sessionId="session-1" status="active" resolved={false} savedSummary={null} />, { wrapper: wrap(makeClient()) });
+
+    const trigger = screen.getByRole("button", { name: "End session" });
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole("alertdialog", { name: "End this session?" });
+    const keepLearning = within(dialog).getByRole("button", { name: "Keep learning" });
+    const confirmEnd = within(dialog).getByRole("button", { name: "End session" });
+
+    expect(document.activeElement).toBe(keepLearning);
+    fireEvent.keyDown(keepLearning, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(confirmEnd);
+    fireEvent.keyDown(confirmEnd, { key: "Tab" });
+    expect(document.activeElement).toBe(keepLearning);
+
+    fireEvent.click(keepLearning);
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("shows mastery, subject tabs, strengths, and a trend on the progress page", async () => {
     render(<ProgressPage />);
     expect(screen.getByRole("heading", { name: "Progress" })).toBeInTheDocument();

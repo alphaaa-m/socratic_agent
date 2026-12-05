@@ -1,0 +1,362 @@
+[
+  {
+    "id": "acc-01",
+    "subject": "Basic Mathematics",
+    "question": "How do you add 1/2 and 1/3?",
+    "reference_answer": "1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+    "student_answer": "I rewrite both fractions with denominator 6 and add 3/6 + 2/6 to get 5/6.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-02",
+    "subject": "Basic Mathematics",
+    "question": "How do you add 1/2 and 1/3?",
+    "reference_answer": "1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+    "student_answer": "I think I need a common denominator, but I am not sure what to do next.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-03",
+    "subject": "Basic Mathematics",
+    "question": "How do you add 1/2 and 1/3?",
+    "reference_answer": "1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+    "student_answer": "Add the tops and bottoms to get 2/5.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-04",
+    "subject": "Basic Mathematics",
+    "question": "How do you add 1/2 and 1/3?",
+    "reference_answer": "1/2 + 1/3 = 3/6 + 2/6 = 5/6.",
+    "student_answer": "5/6.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.25
+  },
+  {
+    "id": "acc-05",
+    "subject": "Basic Mathematics",
+    "question": "Why is division by zero undefined?",
+    "reference_answer": "No number times zero can equal a nonzero dividend, so division by zero has no result.",
+    "student_answer": "If 6 divided by 0 were x, then 0 times x would equal 6, which is impossible.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-06",
+    "subject": "Basic Mathematics",
+    "question": "Why is division by zero undefined?",
+    "reference_answer": "No number times zero can equal a nonzero dividend, so division by zero has no result.",
+    "student_answer": "Because you cannot make zero groups of something?",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.4
+  },
+  {
+    "id": "acc-07",
+    "subject": "Basic Mathematics",
+    "question": "Why is division by zero undefined?",
+    "reference_answer": "No number times zero can equal a nonzero dividend, so division by zero has no result.",
+    "student_answer": "It equals zero because zero times anything is zero.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-08",
+    "subject": "Basic Mathematics",
+    "question": "Why is division by zero undefined?",
+    "reference_answer": "No number times zero can equal a nonzero dividend, so division by zero has no result.",
+    "student_answer": "Division is the inverse of multiplication, so I think the answer is infinity.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-09",
+    "subject": "Basic Mathematics",
+    "question": "What does the slope of a line represent?",
+    "reference_answer": "Slope is the change in y divided by the change in x.",
+    "student_answer": "It is rise over run, the change in y divided by the change in x.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-10",
+    "subject": "Basic Mathematics",
+    "question": "What does the slope of a line represent?",
+    "reference_answer": "Slope is the change in y divided by the change in x.",
+    "student_answer": "It tells how steep the line is.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-11",
+    "subject": "Basic Mathematics",
+    "question": "What does the slope of a line represent?",
+    "reference_answer": "Slope is the change in y divided by the change in x.",
+    "student_answer": "It is the y-intercept of the line.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-12",
+    "subject": "Basic Mathematics",
+    "question": "What does the slope of a line represent?",
+    "reference_answer": "Slope is the change in y divided by the change in x.",
+    "student_answer": "Rise over run.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.3
+  },
+  {
+    "id": "acc-13",
+    "subject": "Basic Mathematics",
+    "question": "How do you solve 2x + 3 = 9?",
+    "reference_answer": "Subtract 3 from both sides to get 2x = 6, then divide by 2 to get x = 3.",
+    "student_answer": "Subtract 3 to get 2x = 6, then divide by 2, so x = 3.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-14",
+    "subject": "Basic Mathematics",
+    "question": "How do you solve 2x + 3 = 9?",
+    "reference_answer": "Subtract 3 from both sides to get 2x = 6, then divide by 2 to get x = 3.",
+    "student_answer": "I subtract 3 and get 2x = 6, but I am not sure about the next step.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-15",
+    "subject": "Basic Mathematics",
+    "question": "How do you solve 2x + 3 = 9?",
+    "reference_answer": "Subtract 3 from both sides to get 2x = 6, then divide by 2 to get x = 3.",
+    "student_answer": "x = 6 because I subtracted 3.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-16",
+    "subject": "Basic Mathematics",
+    "question": "How do you solve 2x + 3 = 9?",
+    "reference_answer": "Subtract 3 from both sides to get 2x = 6, then divide by 2 to get x = 3.",
+    "student_answer": "x = 3.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.25
+  },
+  {
+    "id": "acc-17",
+    "subject": "Basic Mathematics",
+    "question": "How do you find the area of a circle?",
+    "reference_answer": "The area is pi times the radius squared, A = pi r squared.",
+    "student_answer": "Square the radius and multiply by pi, so A = pi r squared.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-18",
+    "subject": "Basic Mathematics",
+    "question": "How do you find the area of a circle?",
+    "reference_answer": "The area is pi times the radius squared, A = pi r squared.",
+    "student_answer": "It uses pi and the radius, but I forget whether the radius is squared.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-19",
+    "subject": "Basic Mathematics",
+    "question": "How do you find the area of a circle?",
+    "reference_answer": "The area is pi times the radius squared, A = pi r squared.",
+    "student_answer": "Area is 2 pi r, the circumference formula.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-20",
+    "subject": "Basic Mathematics",
+    "question": "How do you find the area of a circle?",
+    "reference_answer": "The area is pi times the radius squared, A = pi r squared.",
+    "student_answer": "A = pi r squared because you multiply the diameter by pi.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.25
+  },
+  {
+    "id": "acc-21",
+    "subject": "Python",
+    "question": "Why can a Python list change after it is assigned to another variable?",
+    "reference_answer": "Both variable names can refer to the same mutable list object.",
+    "student_answer": "Assignment copies the reference, so both names point to the same mutable list.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-22",
+    "subject": "Python",
+    "question": "Why can a Python list change after it is assigned to another variable?",
+    "reference_answer": "Both variable names can refer to the same mutable list object.",
+    "student_answer": "Lists are mutable, so maybe the change affects both names.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-23",
+    "subject": "Python",
+    "question": "Why can a Python list change after it is assigned to another variable?",
+    "reference_answer": "Both variable names can refer to the same mutable list object.",
+    "student_answer": "Assignment makes a deep copy of the list.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-24",
+    "subject": "Python",
+    "question": "Why can a Python list change after it is assigned to another variable?",
+    "reference_answer": "Both variable names can refer to the same mutable list object.",
+    "student_answer": "They point to the same object.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.3
+  },
+  {
+    "id": "acc-25",
+    "subject": "Python",
+    "question": "What is the difference between == and is in Python?",
+    "reference_answer": "== compares values, while is checks whether two names refer to the same object.",
+    "student_answer": "== compares values and is checks whether both names refer to the same object.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-26",
+    "subject": "Python",
+    "question": "What is the difference between == and is in Python?",
+    "reference_answer": "== compares values, while is checks whether two names refer to the same object.",
+    "student_answer": "is is stricter than ==, but I am not sure how.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.4
+  },
+  {
+    "id": "acc-27",
+    "subject": "Python",
+    "question": "What is the difference between == and is in Python?",
+    "reference_answer": "== compares values, while is checks whether two names refer to the same object.",
+    "student_answer": "They are the same; is is just another way to write ==.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-28",
+    "subject": "Python",
+    "question": "What is the difference between == and is in Python?",
+    "reference_answer": "== compares values, while is checks whether two names refer to the same object.",
+    "student_answer": "== checks values, is checks identity.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.3
+  },
+  {
+    "id": "acc-29",
+    "subject": "Python",
+    "question": "Why does 0.1 + 0.2 sometimes not equal 0.3 in Python?",
+    "reference_answer": "0.1 and 0.2 are not exact in binary floating point, so their sum is approximate.",
+    "student_answer": "Binary floating point cannot represent 0.1 exactly, so the sum is a close approximation.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-30",
+    "subject": "Python",
+    "question": "Why does 0.1 + 0.2 sometimes not equal 0.3 in Python?",
+    "reference_answer": "0.1 and 0.2 are not exact in binary floating point, so their sum is approximate.",
+    "student_answer": "It has something to do with how computers store decimals.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-31",
+    "subject": "Python",
+    "question": "Why does 0.1 + 0.2 sometimes not equal 0.3 in Python?",
+    "reference_answer": "0.1 and 0.2 are not exact in binary floating point, so their sum is approximate.",
+    "student_answer": "Python rounds every decimal to one digit.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-32",
+    "subject": "Python",
+    "question": "Why does 0.1 + 0.2 sometimes not equal 0.3 in Python?",
+    "reference_answer": "0.1 and 0.2 are not exact in binary floating point, so their sum is approximate.",
+    "student_answer": "Floating point uses binary, so I think 0.1 + 0.2 should be exactly 0.3.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.4
+  },
+  {
+    "id": "acc-33",
+    "subject": "Databases",
+    "question": "Why does a table need a primary key?",
+    "reference_answer": "A primary key uniquely identifies each row and cannot be null.",
+    "student_answer": "It uniquely identifies each row and cannot be null.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-34",
+    "subject": "Databases",
+    "question": "Why does a table need a primary key?",
+    "reference_answer": "A primary key uniquely identifies each row and cannot be null.",
+    "student_answer": "It is a special column that identifies rows.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-35",
+    "subject": "Databases",
+    "question": "Why does a table need a primary key?",
+    "reference_answer": "A primary key uniquely identifies each row and cannot be null.",
+    "student_answer": "It is any column that has duplicate values.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-36",
+    "subject": "Databases",
+    "question": "Why does a table need a primary key?",
+    "reference_answer": "A primary key uniquely identifies each row and cannot be null.",
+    "student_answer": "To identify each row uniquely.",
+    "correctness_label": 1.0,
+    "reasoning_label": 0.3
+  },
+  {
+    "id": "acc-37",
+    "subject": "Databases",
+    "question": "What problem does database normalization try to prevent?",
+    "reference_answer": "Normalization reduces duplication and prevents update, insertion, and deletion anomalies.",
+    "student_answer": "It reduces duplicated data and prevents update, insertion, and deletion anomalies.",
+    "correctness_label": 1.0,
+    "reasoning_label": 1.0
+  },
+  {
+    "id": "acc-38",
+    "subject": "Databases",
+    "question": "What problem does database normalization try to prevent?",
+    "reference_answer": "Normalization reduces duplication and prevents update, insertion, and deletion anomalies.",
+    "student_answer": "It organizes tables so data is not repeated as much.",
+    "correctness_label": 0.5,
+    "reasoning_label": 0.5
+  },
+  {
+    "id": "acc-39",
+    "subject": "Databases",
+    "question": "What problem does database normalization try to prevent?",
+    "reference_answer": "Normalization reduces duplication and prevents update, insertion, and deletion anomalies.",
+    "student_answer": "It makes every query slower by adding more tables.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.0
+  },
+  {
+    "id": "acc-40",
+    "subject": "Databases",
+    "question": "What problem does database normalization try to prevent?",
+    "reference_answer": "Normalization reduces duplication and prevents update, insertion, and deletion anomalies.",
+    "student_answer": "It removes all foreign keys so tables are independent.",
+    "correctness_label": 0.0,
+    "reasoning_label": 0.3
+  }
+]

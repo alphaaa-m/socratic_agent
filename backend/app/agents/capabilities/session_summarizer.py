@@ -7,6 +7,7 @@ failure a fallback summary is returned, built only from stored data
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from app.agents.capabilities.prompt_safety import neutralize_untrusted_delimiters
 from app.agents.prompts import SUMMARY_PROMPT
 from app.agents.schemas import SessionSummary
 
@@ -44,7 +45,9 @@ class SessionSummarizer:
         return [
             SystemMessage(
                 content=SUMMARY_PROMPT.format(
-                    core_question=data.get("core_question") or "(not set)",
+                    core_question=neutralize_untrusted_delimiters(
+                        data.get("core_question") or "(not set)"
+                    ),
                     conversation=conversation or "(no conversation)",
                     assessments=assessments or "(no assessments)",
                     outcome=outcome,
@@ -59,9 +62,11 @@ class SessionSummarizer:
     def _format_conversation(conversation):
         lines = []
         for message in conversation or []:
-            sender = message.get("sender", "?")
-            content = message.get("content", "")
-            lines.append(f"{sender}: {content}")
+            sender = "student" if message.get("sender") == "student" else "tutor"
+            content = neutralize_untrusted_delimiters(str(message.get("content", "")))
+            lines.append(
+                f'<conversation_message role="{sender}">{content}</conversation_message>'
+            )
         return "\n".join(lines)
 
     @staticmethod
@@ -81,9 +86,15 @@ class SessionSummarizer:
                 f"reasoning={float(reasoning):.3f}",
             ]
             if misconception:
-                parts.append(f"misconception={misconception}")
+                parts.append(
+                    "misconception="
+                    + neutralize_untrusted_delimiters(str(misconception))
+                )
             if concepts:
-                parts.append(f"concepts={', '.join(concepts)}")
+                safe_concepts = [
+                    neutralize_untrusted_delimiters(str(concept)) for concept in concepts
+                ]
+                parts.append(f"concepts={', '.join(safe_concepts)}")
             lines.append(" - " + "; ".join(parts))
         return "\n".join(lines)
 

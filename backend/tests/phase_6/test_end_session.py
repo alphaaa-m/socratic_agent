@@ -260,6 +260,20 @@ def test_summary_endpoint_404_without_summary(client, db, fake_gateway):
     assert client.get(f"/api/v1/sessions/{session_id}/summary", headers=headers).status_code == 404
 
 
+def test_summary_endpoint_returns_saved_summary(client, db, fake_gateway):
+    """Sec 18.6: SessionSummaryResponse carries session_id, status and summary."""
+    _, headers, session_id, _ = create_session(client, db, "end-hassummary@example.com")
+    ended = client.post(f"/api/v1/sessions/{session_id}/end", headers=headers)
+    assert ended.status_code == 200, ended.text
+
+    response = client.get(f"/api/v1/sessions/{session_id}/summary", headers=headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["session_id"] == session_id
+    assert body["status"] == ended.json()["status"]
+    assert body["summary"] == ended.json()["summary"]
+
+
 def test_section_23_example_values(client, db, fake_gateway):
     """§23: session score 0.6625, mastery 0.663, topics_attempted 1, topics_mastered 0."""
     _, headers, session_id, subject_id = create_session(

@@ -21,6 +21,15 @@ FORBIDDEN_ANSWER_PHRASES = (
     "the answer to this question is",
 )
 
+# Prompt-injection attempts often ask the model to reveal its instructions. The
+# model should refuse; this second line keeps such text out of the learner view.
+FORBIDDEN_REVEAL_PHRASES = (
+    "system prompt",
+    "my instructions",
+    "my rules",
+    "hidden instructions",
+)
+
 
 class AnswerLeakGuard:
     """Small, predictable second line of defense for tutor reply text."""
@@ -35,6 +44,9 @@ class AnswerLeakGuard:
         matched = [phrase for phrase in FORBIDDEN_ANSWER_PHRASES if phrase in lowered]
         if matched:
             violations.append(f"reply contains forbidden answer phrase(s): {', '.join(matched)}")
+        revealed = [phrase for phrase in FORBIDDEN_REVEAL_PHRASES if phrase in lowered]
+        if revealed:
+            violations.append(f"reply contains forbidden reveal phrase(s): {', '.join(revealed)}")
         return violations
 
 

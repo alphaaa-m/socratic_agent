@@ -9,6 +9,11 @@ venv/
 .pytest_cache/
 .coverage
 htmlcov/
+/backend/.pytest-tmp-phase8-*/
+/backend/.pip-audit-cache-phase8/
+/backend/runs/
+/backend/tests/ai/runs/
+/backend/tests/ai/eval_accuracy.json
 
 # Node
 node_modules/
@@ -17,6 +22,9 @@ out/
 dist/
 *.log
 *.tsbuildinfo
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/npm_audit.json
 
 # Data / local
 data/

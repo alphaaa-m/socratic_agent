@@ -8,6 +8,7 @@ retry for cases where the judge returns an invalid schema (FR-EVA-06).
 
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from app.agents.capabilities.prompt_safety import neutralize_untrusted_delimiters
 from app.agents.prompts.evaluation import EVALUATION_SYSTEM_PROMPT
 from app.agents.schemas import EvaluationResult
 
@@ -45,15 +46,27 @@ class ResponseEvaluator:
                 title, content = chunk.get("title", "Untitled"), chunk.get("content", "")
             else:
                 title, content = getattr(chunk, "title", "Untitled"), getattr(chunk, "content", "")
-            references.append(f"[{index}] ({title}) {content}")
+            safe_title = neutralize_untrusted_delimiters(str(title))
+            safe_content = neutralize_untrusted_delimiters(str(content))
+            references.append(f"[{index}] ({safe_title}) {safe_content}")
         reference_material = "\n".join(references) or "none"
 
         system_content = EVALUATION_SYSTEM_PROMPT.format(
-            core_question=state.core_question or "(not yet set)",
-            last_agent_question=state.last_agent_question or "(first turn)",
+            core_question=neutralize_untrusted_delimiters(
+                state.core_question or "(not yet set)"
+            ),
+            last_agent_question=neutralize_untrusted_delimiters(
+                state.last_agent_question or "(first turn)"
+            ),
             reference_material=reference_material,
         )
         return [
             SystemMessage(content=system_content),
-            HumanMessage(content=f"<student_message>{turn.student_message}</student_message>"),
+            HumanMessage(
+                content=(
+                    "<student_message>"
+                    f"{neutralize_untrusted_delimiters(turn.student_message)}"
+                    "</student_message>"
+                )
+            ),
         ]

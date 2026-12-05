@@ -65,27 +65,48 @@ class LLMGateway(Protocol):
 
 
 class FakeGateway:
-    """Deterministic gateway for tests and for phase 3."""
+    """Deterministic gateway for tests, and for the E2E test stack.
 
-    def __init__(self):
+    ``resolve_after_evaluations`` is an opt-in test feature: after that many
+    student answers the gateway reports a correct, well-reasoned answer so the
+    agent reaches ``resolved``.  Zero (the default) keeps the Phase 3 behaviour
+    of never auto-resolving.
+    """
+
+    def __init__(self, resolve_after_evaluations: int = 0):
         self.calls: list[tuple[str, list]] = []
         self.eval_queue: list[EvaluationResult] = []
         self.relevance_queue: list[SubjectRelevance] = []
         self.reply_queue: list[TutorReply] = []
-        self._fail: set[str] = set()
+        self._fail: list[tuple[str, type[Exception]]] = []
+        self.resolve_after_evaluations = max(0, int(resolve_after_evaluations or 0))
+        self.evaluation_count = 0
 
-    def fail_next(self, method: str) -> None:
-        self._fail.add(method)
+    def fail_next(self, method: str, error: type[Exception] = LLMUnavailableError) -> None:
+        self._fail.append((method, error))
 
     def _enter(self, name, messages):
         self.calls.append((name, messages))
-        if name in self._fail:
-            self._fail.discard(name)
-            raise LLMUnavailableError()
+        for index, (failed_method, error) in enumerate(self._fail):
+            if failed_method == name:
+                self._fail.pop(index)
+                raise error()
 
     def evaluate(self, messages):
         self._enter("evaluate", messages)
-        return self.eval_queue.pop(0) if self.eval_queue else EvaluationResult(
+        self.evaluation_count += 1
+        if self.eval_queue:
+            return self.eval_queue.pop(0)
+        if self.resolve_after_evaluations and self.evaluation_count >= self.resolve_after_evaluations:
+            return EvaluationResult(
+                correctness_score=0.95,
+                reasoning_score=0.9,
+                confidence_score=0.8,
+                feedback="You explained the idea correctly.",
+                demonstrated_concepts=["core concept"],
+                addresses_core_question=True,
+            )
+        return EvaluationResult(
             correctness_score=0.5, reasoning_score=0.5, confidence_score=0.5,
             feedback="Good effort.", addresses_core_question=False)
 
@@ -97,8 +118,27 @@ class FakeGateway:
 
     def generate_reply(self, messages):
         self._enter("generate_reply", messages)
-        return self.reply_queue.pop(0) if self.reply_queue else TutorReply(
+        if self.reply_queue:
+            return self.reply_queue.pop(0)
+        if self._is_closing_turn(messages):
+            return TutorReply(
+                message="You reached the correct reasoning. End the session to see your summary.",
+                message_type="guidance",
+            )
+        return TutorReply(
             message="What do you already know about this topic?", message_type="guidance")
+
+    @staticmethod
+    def _is_closing_turn(messages) -> bool:
+        """The prompt builder emits ``MODE: <close instruction>``, not ``MODE: close``."""
+        for message in messages:
+            content = getattr(message, "content", "")
+            if isinstance(content, str) and (
+                content.startswith("MODE: close")
+                or "reached the correct reasoning" in content
+            ):
+                return True
+        return False
 
     def summarize_session(self, messages):
         self._enter("summarize_session", messages)

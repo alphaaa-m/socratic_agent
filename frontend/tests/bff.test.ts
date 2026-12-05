@@ -69,7 +69,7 @@ describe("authentication BFF", () => {
     const request = new NextRequest("http://localhost/api/proxy/users/me", {
       headers: { Cookie: "socratic_access=expired-access; socratic_refresh=old-refresh" },
     });
-    const response = await proxy(request, { params: { path: ["users", "me"] } });
+    const response = await proxy(request, { params: Promise.resolve({ path: ["users", "me"] }) });
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: "user-1", name: "Amina" });

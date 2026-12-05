@@ -84,7 +84,14 @@ def test_gold_evaluation_maps_subject_and_checks_chunks_case_insensitively():
     assert report.hit_count == 1
     assert report.evaluated_count == 2
     assert report.hit_percentage == 50
-    assert "Hit@3: 1/2 (50.0%)" in format_report(report)
+    assert report.results[0].rank == 1
+    assert report.results[0].reciprocal_rank == 1.0
+    assert report.results[1].rank is None
+    assert report.results[1].reciprocal_rank == 0.0
+    assert report.mrr == 0.5
+    output = format_report(report)
+    assert "Hit@3: 1/2 (50.0%)" in output
+    assert "MRR: 0.500" in output
 
 
 def test_all_gold_subject_aliases_resolve_to_active_database_subject_ids():
@@ -175,9 +182,44 @@ def test_gold_evaluation_skips_unmapped_and_unindexed_queries_without_retriever(
     assert "alias target 'Machine Learning'" in report.results[2].reason
     assert report.skipped_count == 3
     assert report.hit_percentage is None
+    assert report.mrr is None
     output = format_report(report)
     assert "SKIPPED (biology)" in output
-    assert "Hit@4: 0/0 (n/a); skipped: 3/3" in output
+    assert "Hit@4: 0/0 (n/a); MRR: n/a; skipped: 3/3" in output
+
+
+def test_mrr_uses_the_rank_of_the_first_relevant_chunk_across_queries():
+    subject_id = UUID("00000000-0000-0000-0000-000000000006")
+    subjects = [SimpleNamespace(id=subject_id, name="Physics", is_active=True)]
+    retriever = MockRetriever(
+        {
+            "rank two": (
+                [
+                    SimpleNamespace(content="Unrelated opening."),
+                    SimpleNamespace(content="Newton's second law."),
+                ],
+                "ok",
+            ),
+            "miss": ([SimpleNamespace(content="Nothing useful.")], "ok"),
+        }
+    )
+
+    report = evaluate_gold_set(
+        {
+            "queries": [
+                {"query": "rank two", "expected_chunk_contains": "newton", "subject_hint": "physics"},
+                {"query": "miss", "expected_chunk_contains": "gravity", "subject_hint": "physics"},
+            ]
+        },
+        subjects,
+        {str(subject_id)},
+        lambda: retriever,
+        top_k=4,
+    )
+
+    assert report.results[0].rank == 2
+    assert report.results[0].reciprocal_rank == 0.5
+    assert report.mrr == 0.25
 
 
 def test_gold_evaluation_skips_ambiguous_subject_names():

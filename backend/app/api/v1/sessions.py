@@ -62,4 +62,9 @@ def end_session(
 def get_summary(session_id: UUID, user: CurrentUser, db: DB):
     from app.services.session_service import SessionService
 
-    return SessionService(db).get_summary(user, session_id)
+    session = SessionService(db).get_summary(user, session_id)
+    return {
+        "session_id": session.id,
+        "status": session.status,
+        "summary": session.summary,
+    }

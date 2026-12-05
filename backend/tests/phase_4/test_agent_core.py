@@ -299,7 +299,7 @@ def test_model_factory_builds_selected_provider_only(
 def test_agent_factory_builds_a_real_gateway_and_keeps_gateway_injection(monkeypatch):
     built_temperatures = []
 
-    def build_model(settings, temperature):
+    def build_model(settings, temperature, model_name=None):
         built_temperatures.append(temperature)
         return StubModel(SequenceRunnable([]))
 

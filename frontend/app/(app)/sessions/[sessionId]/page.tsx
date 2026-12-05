@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 
 import { ChatWindow } from "@/components/chat/ChatWindow";
 import { EndSessionButton } from "@/components/chat/EndSessionButton";
@@ -26,11 +26,12 @@ function initialSessionState(session: SessionDetail, learnerLevel: SessionState[
   };
 }
 
-export default function ChatPage({ params }: { params: { sessionId: string } }) {
-  const { data: session, isLoading, error } = useSession(params.sessionId);
+export default function ChatPage({ params }: { params: Promise<{ sessionId: string }> }) {
+  const { sessionId } = use(params);
+  const { data: session, isLoading, error } = useSession(sessionId);
   const { data: profile } = useLearnerProfile();
-  const messages = useMessages(params.sessionId);
-  const assessments = useAssessments(params.sessionId);
+  const messages = useMessages(sessionId);
+  const assessments = useAssessments(sessionId);
   const [draft, setDraft] = useState("");
   const [liveState, setLiveState] = useState<SessionState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -40,14 +41,14 @@ export default function ChatPage({ params }: { params: { sessionId: string } }) 
     setLiveState(null);
   }, [loadedSessionId]);
 
-  const send = useSendMessage(params.sessionId, {
+  const send = useSendMessage(sessionId, {
     onSuccess: (response) => setLiveState(response.session_state),
     onError: (requestError, content) => {
       setDraft(content);
       setNotice(requestError instanceof ApiError && requestError.code === "TURN_CONFLICT" ? "Conversation changed. Messages were reloaded." : requestError.message);
     },
   });
-  const hint = useHint(params.sessionId, {
+  const hint = useHint(sessionId, {
     onSuccess: (response) => setLiveState(response.session_state),
     onError: (requestError) => {
       setNotice(requestError instanceof ApiError && requestError.code === "TURN_CONFLICT" ? "Conversation changed. Messages were reloaded." : requestError.message);

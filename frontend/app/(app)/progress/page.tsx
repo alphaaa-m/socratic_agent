@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { LevelBadge } from "@/components/progress/LevelBadge";
 import { MasteryCard } from "@/components/progress/MasteryCard";
@@ -12,7 +12,7 @@ import { displaySubjectName } from "@/lib/subject-display";
 export default function ProgressPage() {
   const overview = useProgressOverview();
   const [selectedSubject, setSelectedSubject] = useState("");
-  const subjects = overview.data?.subjects ?? [];
+  const subjects = useMemo(() => overview.data?.subjects ?? [], [overview.data?.subjects]);
   useEffect(() => {
     if (!selectedSubject && subjects.length) setSelectedSubject(subjects[0].subject_id);
     if (selectedSubject && !subjects.some((subject) => subject.subject_id === selectedSubject)) setSelectedSubject(subjects[0]?.subject_id ?? "");

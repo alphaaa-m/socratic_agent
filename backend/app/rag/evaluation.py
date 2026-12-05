@@ -27,6 +27,12 @@ class QueryResult:
     outcome: Literal["hit", "miss", "skipped"]
     reason: str | None = None
     retrieval_status: str | None = None
+    rank: int | None = None
+
+    @property
+    def reciprocal_rank(self) -> float:
+        """1 / rank of the first correct chunk, or 0 for a miss/skip."""
+        return 1.0 / self.rank if self.rank else 0.0
 
 
 @dataclass(frozen=True)
@@ -51,6 +57,14 @@ class EvaluationReport:
         if not self.evaluated_count:
             return None
         return self.hit_count / self.evaluated_count * 100
+
+    @property
+    def mrr(self) -> float | None:
+        """Mean reciprocal rank over evaluated (non-skipped) queries."""
+        if not self.evaluated_count:
+            return None
+        total = sum(result.reciprocal_rank for result in self.results)
+        return total / self.evaluated_count
 
 
 def load_catalog(session_factory: Callable[[], Any]) -> tuple[list[Subject], set[str]]:
@@ -131,7 +145,15 @@ def evaluate_gold_set(
             retriever = retriever_factory()
         chunks, status = retriever.retrieve(subject_id, query)
         expected = item["expected_chunk_contains"].casefold()
-        hit = any(expected in chunk.content.casefold() for chunk in chunks)
+        rank = next(
+            (
+                index
+                for index, chunk in enumerate(chunks, start=1)
+                if expected in chunk.content.casefold()
+            ),
+            None,
+        )
+        hit = rank is not None
         results.append(
             QueryResult(
                 query_id,
@@ -140,6 +162,7 @@ def evaluate_gold_set(
                 "hit" if hit else "miss",
                 None if hit else f"No retrieved chunk contained '{item['expected_chunk_contains']}'.",
                 status,
+                rank,
             )
         )
 
@@ -159,8 +182,10 @@ def format_report(report: EvaluationReport) -> str:
         lines.append(line)
 
     percentage = "n/a" if report.hit_percentage is None else f"{report.hit_percentage:.1f}%"
+    mrr = "n/a" if report.mrr is None else f"{report.mrr:.3f}"
     lines.append(
         f"Hit@{report.top_k}: {report.hit_count}/{report.evaluated_count} "
-        f"({percentage}); skipped: {report.skipped_count}/{len(report.results)}"
+        f"({percentage}); MRR: {mrr}; "
+        f"skipped: {report.skipped_count}/{len(report.results)}"
     )
     return "\n".join(lines)

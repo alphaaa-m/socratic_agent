@@ -8,15 +8,18 @@ def _api_key(secret):
     return secret.get_secret_value() if secret is not None else None
 
 
-def build_chat_model(settings: Settings, temperature: float):
+def build_chat_model(settings: Settings, temperature: float, model_name: str | None = None):
     """Create one provider model without importing unused provider packages.
 
     Tenacity owns retries in ``LangChainGateway``, so every model has its own
     retry loop disabled. This prevents one transient provider error from
     multiplying into nested retries.
+
+    ``model_name`` lets the evaluation runner use a different judge model from
+    the tutor model (Sec 25.1) while keeping the same provider configuration.
     """
     common = {
-        "model": settings.llm_model,
+        "model": model_name or settings.llm_model,
         "temperature": temperature,
         "timeout": settings.llm_timeout_seconds,
         "max_retries": 0,

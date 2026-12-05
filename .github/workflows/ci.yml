@@ -25,7 +25,8 @@ jobs:
       - run: uv pip install --system -r requirements.txt
       - run: ruff check .
       - run: alembic upgrade head && alembic check
-      - run: pytest -q
+      - name: Test backend with coverage gate (live provider tests excluded)
+        run: pytest -q -m "not live" --cov=app --cov-report=term-missing --cov-fail-under=80
   frontend:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
@@ -34,6 +35,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
-      - run: npm install --no-save --ignore-scripts eslint@8.57.1 eslint-config-next@14.2.35
-      - run: npm run lint && npx tsc --noEmit && npm test
+      - run: npm install --no-save --ignore-scripts eslint@8.57.1 eslint-config-next@15.5.29 jest-axe@9.0.0 @types/jest-axe@3.5.9 @playwright/test@1.64.1
+      - run: npm run lint && npm run typecheck && npm test
       - run: npm run build
+      - run: npm audit --audit-level=high
