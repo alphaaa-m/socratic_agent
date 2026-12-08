@@ -24,9 +24,11 @@ export default function ProgressPage() {
 
   return (
     <section className="page-section">
-      <p className="eyebrow">Your learning</p>
-      <h1>Progress</h1>
-      <p className="muted">Track your level, subject mastery, and the topics you are building on.</p>
+      <header className="page-hero">
+        <p className="eyebrow">Your learning</p>
+        <h1>Progress</h1>
+        <p className="muted">Track your level, subject mastery, and the topics you are building on.</p>
+      </header>
       <div className="progress-topline">
         <LevelBadge level={overview.data.current_level} score={overview.data.level_score} />
         <div className="panel progress-session-count"><span className="eyebrow">Sessions started</span><strong>{overview.data.total_sessions}</strong></div>

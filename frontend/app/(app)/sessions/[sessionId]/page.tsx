@@ -72,11 +72,13 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
 
   return (
     <section className="page-section chat-page">
-      <p className="eyebrow">Session</p>
-      <div className="chat-heading">
-        <h1>{session.title || "New session"}</h1>
-        <span className={`status-badge ${session.status}`}>{session.status}</span>
-      </div>
+      <header className="page-hero chat-hero">
+        <p className="eyebrow">Session</p>
+        <div className="chat-heading">
+          <h1>{session.title || "New session"}</h1>
+          <span className={`status-badge ${session.status}`}>{session.status}</span>
+        </div>
+      </header>
       <SessionStatusBar state={state} />
       {messages.isLoading ? <p className="muted">Loading conversation...</p> : null}
       {messages.error ? <p className="form-error" role="alert">{messages.error.message}</p> : null}
@@ -95,7 +97,7 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
           </div>
         )}
       </section>
-      <Link href="/sessions">Back to session history</Link>
+      <Link className="back-link" href="/sessions">Back to session history</Link>
     </section>
   );
 }

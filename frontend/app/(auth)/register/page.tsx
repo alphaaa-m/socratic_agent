@@ -6,7 +6,10 @@ export default function RegisterPage() {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="register-title">
-        <p className="eyebrow">Socratic Agent</p>
+        <div className="auth-brand">
+          <span className="brand-mark" aria-hidden="true">S</span>
+          <span>Socratic Agent</span>
+        </div>
         <h1 id="register-title">Create your account</h1>
         <p className="muted">Your learning profile will be ready when you sign in.</p>
         <RegisterForm />

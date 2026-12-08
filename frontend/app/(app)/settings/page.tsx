@@ -62,9 +62,11 @@ export default function SettingsPage() {
 
   return (
     <section className="page-section">
-      <p className="eyebrow">Account</p>
-      <h1>Settings</h1>
-      <p className="muted">Update your account details or remove your account and learning data.</p>
+      <header className="page-hero">
+        <p className="eyebrow">Account</p>
+        <h1>Settings</h1>
+        <p className="muted">Update your account details or remove your account and learning data.</p>
+      </header>
       {notice && <p className="success-message" role="status">{notice}</p>}
       {formError && <p className="form-error" role="alert">{formError}</p>}
       <form className="admin-form" onSubmit={saveName}>

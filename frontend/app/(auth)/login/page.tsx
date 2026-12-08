@@ -6,7 +6,10 @@ export default function LoginPage() {
   return (
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="login-title">
-        <p className="eyebrow">Socratic Agent</p>
+        <div className="auth-brand">
+          <span className="brand-mark" aria-hidden="true">S</span>
+          <span>Socratic Agent</span>
+        </div>
         <h1 id="login-title">Welcome back</h1>
         <p className="muted">Sign in to continue learning.</p>
         <LoginForm />

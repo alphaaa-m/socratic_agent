@@ -29,7 +29,10 @@ export default function AdminUsersPage() {
 
   return (
     <section className="page-section">
-      <p className="eyebrow">Administration</p><h1>Users</h1>
+      <header className="page-hero">
+        <p className="eyebrow">Administration</p>
+        <h1>Users</h1>
+      </header>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="filters">
         <label>Search<input value={query} placeholder="Name or email" onChange={(event) => { setQuery(event.target.value); setOffset(0); }} /></label>

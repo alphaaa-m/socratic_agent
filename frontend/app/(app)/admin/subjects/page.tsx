@@ -51,8 +51,10 @@ export default function AdminSubjectsPage() {
 
   return (
     <section className="page-section">
-      <p className="eyebrow">Administration</p>
-      <h1>Subjects</h1>
+      <header className="page-hero">
+        <p className="eyebrow">Administration</p>
+        <h1>Subjects</h1>
+      </header>
       {error && <p className="form-error" role="alert">{error}</p>}
       <form className="admin-form" onSubmit={addSubject}>
         <h2>Add subject</h2>

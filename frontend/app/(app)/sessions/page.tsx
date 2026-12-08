@@ -22,8 +22,11 @@ export default function SessionsPage() {
 
   return (
     <section className="page-section">
-      <p className="eyebrow">Learning history</p>
-      <h1>Your sessions</h1>
+      <header className="page-hero">
+        <p className="eyebrow">Learning history</p>
+        <h1>Your sessions</h1>
+        <p className="muted">Review your conversations and pick up where you left off.</p>
+      </header>
       <SessionFilters subjects={subjects.data ?? []} subjectId={subjectId} status={status} onSubjectChange={changeSubject} onStatusChange={changeStatus} />
       {sessions.isLoading && <p className="muted">Loading sessions…</p>}
       {sessions.error && <p className="form-error" role="alert">{sessions.error.message}</p>}

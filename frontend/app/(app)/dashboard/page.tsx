@@ -17,19 +17,29 @@ export default function DashboardPage() {
   const progress = useProgressOverview();
   return (
     <section className="page-section">
-      <p className="eyebrow">Dashboard</p>
-      <h1>{user ? `Welcome back, ${user.name}.` : "Welcome back."}</h1>
-      <p className="muted">Continue a recent session or choose a new topic.</p>
-      <Link className="primary-button inline-button" href="/subjects">Start new session</Link>
+      <header className="dashboard-hero">
+        <div className="dashboard-hero-copy">
+          <p className="eyebrow">Dashboard</p>
+          <h1>{user ? `Welcome back, ${user.name}.` : "Welcome back."}</h1>
+          <p className="muted">Continue a recent session or choose a new topic.</p>
+        </div>
+        <Link className="primary-button inline-button" href="/subjects">Start new session</Link>
+      </header>
       <div className="dashboard-grid">
         <section className="panel">
-          <h2>Recent sessions</h2>
+          <div className="dashboard-panel-heading">
+            <p className="panel-kicker">Your learning</p>
+            <h2>Recent sessions</h2>
+          </div>
           {sessions.isLoading && <p className="muted">Loading sessions…</p>}
           {sessions.error && <p className="form-error" role="alert">{sessions.error.message}</p>}
           {sessions.data && <SessionTable sessions={sessions.data.items} subjects={subjects.data ?? []} />}
         </section>
         <aside className="panel dashboard-progress">
-          <h2>Level and mastery</h2>
+          <div className="dashboard-panel-heading">
+            <p className="panel-kicker">Your progress</p>
+            <h2>Level and mastery</h2>
+          </div>
           {progress.isLoading && <p className="muted">Loading progress…</p>}
           {progress.error && <p className="form-error" role="alert">{progress.error.message}</p>}
           {progress.data && <>

@@ -23,7 +23,7 @@ export default function DocumentsPage() {
 
   return (
     <main className="page-section">
-      <div className="chat-heading">
+      <header className="page-hero admin-page-hero">
         <div>
           <p className="eyebrow">Administration</p>
           <h1>Knowledge Documents</h1>
@@ -31,7 +31,7 @@ export default function DocumentsPage() {
         <button className="secondary-button" type="button" onClick={() => setShowTester(true)} aria-haspopup="dialog">
           Retrieval Tester
         </button>
-      </div>
+      </header>
 
       <DocumentUploadForm />
 

@@ -16,9 +16,20 @@ const studentLinks = [
 export function Sidebar() {
   const pathname = usePathname();
   const { data: user } = useCurrentUser();
-  const link = (label: string, href: string) => (
-    <Link key={href} className={pathname === href || pathname.startsWith(`${href}/`) ? "active" : ""} href={href}>{label}</Link>
-  );
+  const link = (label: string, href: string) => {
+    const isActive = pathname === href || pathname.startsWith(`${href}/`);
+
+    return (
+      <Link
+        key={href}
+        className={isActive ? "active" : ""}
+        href={href}
+        aria-current={isActive ? "page" : undefined}
+      >
+        {label}
+      </Link>
+    );
+  };
 
   return (
     <aside className="sidebar" aria-label="Main navigation">
