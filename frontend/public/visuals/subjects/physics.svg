@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="26" y1="24" x2="680" y2="350" gradientUnits="userSpaceOnUse"><stop stop-color="#102A28"/><stop offset="1" stop-color="#2B4E44"/></linearGradient>
+    <radialGradient id="planet"><stop stop-color="#E6ECD6"/><stop offset=".34" stop-color="#8CFCBA"/><stop offset="1" stop-color="#438A75"/></radialGradient>
+    <linearGradient id="orbit" x1="99" y1="272" x2="602" y2="64"><stop stop-color="#C4E456" stop-opacity=".15"/><stop offset=".55" stop-color="#8CFCBA"/><stop offset="1" stop-color="#C4E456" stop-opacity=".15"/></linearGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h720v360H0z"/>
+  <path stroke="#DFF5DB" stroke-opacity=".08" d="M0 60h720M0 120h720M0 180h720M0 240h720M0 300h720M80 0v360M160 0v360M240 0v360M320 0v360M400 0v360M480 0v360M560 0v360M640 0v360"/>
+  <g stroke="url(#orbit)" stroke-width="2"><ellipse cx="366" cy="177" rx="218" ry="68" transform="rotate(-25 366 177)"/><ellipse cx="366" cy="177" rx="218" ry="68" transform="rotate(36 366 177)"/><ellipse cx="366" cy="177" rx="218" ry="68" transform="rotate(88 366 177)"/></g>
+  <circle cx="366" cy="177" r="49" fill="url(#planet)"/><circle cx="366" cy="177" r="59" stroke="#8CFCBA" stroke-opacity=".18" stroke-width="18"/>
+  <circle cx="170" cy="106" r="7" fill="#C4E456"/><circle cx="550" cy="255" r="6" fill="#8CFCBA"/><circle cx="450" cy="78" r="4" fill="#E6ECD6"/><circle cx="239" cy="286" r="4" fill="#8CFCBA"/>
+  <path d="m82 280 13-23 13 23H82Z" stroke="#C4E456" stroke-opacity=".7"/><path d="M600 87h25M612.5 74.5v25" stroke="#8CFCBA" stroke-opacity=".65"/>
+</svg>

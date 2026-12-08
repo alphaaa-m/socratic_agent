@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 
 import { SessionTable } from "@/components/history/SessionTable";
 import { useSessions } from "@/hooks/useSessions";
@@ -22,6 +23,9 @@ export default function DashboardPage() {
           <p className="eyebrow">Dashboard</p>
           <h1>{user ? `Welcome back, ${user.name}.` : "Welcome back."}</h1>
           <p className="muted">Continue a recent session or choose a new topic.</p>
+        </div>
+        <div className="dashboard-hero-art" aria-hidden="true">
+          <Image src="/visuals/subjects/dashboard-learning.svg" alt="" fill sizes="220px" unoptimized priority />
         </div>
         <Link className="primary-button inline-button" href="/subjects">Start new session</Link>
       </header>
