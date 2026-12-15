@@ -28,6 +28,7 @@ dist/
 
 # Data / local
 data/
+logos/
 *.faiss
 *.sqlite
 
