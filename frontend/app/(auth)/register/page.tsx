@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { RegisterForm } from "@/components/auth/RegisterForm";
@@ -7,8 +8,8 @@ export default function RegisterPage() {
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="register-title">
         <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true">S</span>
-          <span>Socratic Agent</span>
+          <Image className="auth-brand-logo" src="/maiexis-favicon.jpeg" alt="" width={40} height={40} />
+          <span>Maiexis AI</span>
         </div>
         <h1 id="register-title">Create your account</h1>
         <p className="muted">Your learning profile will be ready when you sign in.</p>

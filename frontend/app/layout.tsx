@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Providers } from "./providers";
 import "./globals.css";
+import "./landing.css";
 
-export const metadata: Metadata = { title: "Socratic Agent" };
+export const metadata: Metadata = {
+  title: "Maiexis AI",
+  description: "A Socratic AI learning companion that helps you think through questions and discover answers for yourself.",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { LoginForm } from "@/components/auth/LoginForm";
@@ -7,8 +8,8 @@ export default function LoginPage() {
     <main className="auth-page">
       <section className="auth-card" aria-labelledby="login-title">
         <div className="auth-brand">
-          <span className="brand-mark" aria-hidden="true">S</span>
-          <span>Socratic Agent</span>
+          <Image className="auth-brand-logo" src="/maiexis-favicon.jpeg" alt="" width={40} height={40} />
+          <span>Maiexis AI</span>
         </div>
         <h1 id="login-title">Welcome back</h1>
         <p className="muted">Sign in to continue learning.</p>

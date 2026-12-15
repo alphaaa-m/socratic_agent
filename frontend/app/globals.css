@@ -38,6 +38,7 @@ p { text-wrap: pretty; }
 .auth-card { width: min(100%, 460px); padding: clamp(1.5rem, 5vw, 2.5rem); border: 1px solid rgb(230 236 214 / 22%); border-radius: 16px; background: var(--surface); box-shadow: 0 24px 70px rgb(0 0 0 / 24%); animation: card-enter 520ms var(--ease-out) both; }
 .auth-brand { display: flex; align-items: center; gap: .7rem; margin-bottom: 2.1rem; color: var(--forest); font-size: .96rem; font-weight: 700; letter-spacing: -.02em; }
 .auth-brand .brand-mark { border-radius: 11px; background: var(--accent); }
+.auth-brand-logo { width: 40px; height: 40px; flex: 0 0 40px; border: 1px solid var(--line); border-radius: 50%; object-fit: cover; }
 .auth-card h1 { margin: .4rem 0; font-size: clamp(1.8rem, 6vw, 2.15rem); letter-spacing: -.045em; }
 .auth-card > .muted { margin: .45rem 0 0; line-height: 1.55; }
 @keyframes card-enter { from { opacity: 0; transform: translateY(12px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -60,6 +61,7 @@ p { text-wrap: pretty; }
 .brand { display: inline-flex; align-items: center; gap: .7rem; min-height: 44px; color: var(--surface); font-size: 1.05rem; font-weight: 600; letter-spacing: -.02em; text-decoration: none; transition: color var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out); }
 .brand:hover { color: var(--mint); }
 .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: var(--ink); background: var(--surface); font-size: 1.05rem; font-weight: 700; letter-spacing: -.04em; }
+.brand-logo { width: 40px; height: 40px; flex: 0 0 40px; border: 1px solid rgb(230 236 214 / 25%); border-radius: 50%; object-fit: cover; }
 .brand-copy { text-wrap: nowrap; }
 .user-menu { position: relative; }
 .user-menu summary { min-height: 44px; display: flex; align-items: center; gap: .6rem; padding: .25rem .55rem; border-radius: 999px; color: var(--surface); cursor: pointer; list-style: none; transition: transform var(--motion-fast) var(--ease-out), background-color var(--motion-fast) ease; }
