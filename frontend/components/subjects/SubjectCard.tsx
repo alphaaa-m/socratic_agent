@@ -29,7 +29,7 @@ export function SubjectCard({ subject, onStart, isStarting }: SubjectCardProps) 
         <p className="muted">{subject.description || "Choose this subject to begin a guided learning session."}</p>
       </div>
       <button className="primary-button card-action" type="button" disabled={isStarting} onClick={() => onStart(subject)}>
-        {isStarting ? "Starting session…" : "Start session"}
+        Choose subject
       </button>
     </article>
   );

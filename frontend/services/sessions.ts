@@ -8,10 +8,10 @@ export type SessionFilters = {
   offset?: number;
 };
 
-export function createSession(subjectId: string) {
+export function createSession(input: { subjectId: string; topicId?: string | null }) {
   return api<LearningSession>("sessions", {
     method: "POST",
-    body: JSON.stringify({ subject_id: subjectId }),
+    body: JSON.stringify({ subject_id: input.subjectId, topic_id: input.topicId ?? null }),
   });
 }
 

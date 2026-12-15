@@ -25,6 +25,7 @@ from app.models import (
     Subject,
     User,
 )
+from tests.topic_helpers import make_indexed_topic
 
 PASSWORD = "Secret123"
 _SHARED_HASH = hash_password(PASSWORD)
@@ -86,6 +87,7 @@ def matrix(client, db):
     admin = _make_user(db, "admin")
 
     default_subject = _subject(db)
+    default_topic = make_indexed_topic(db, default_subject)
     student_subject = _subject(db, owner_id=student.id)
     empty_default = _subject(db)
     empty_student_subject = _subject(db, owner_id=student.id)
@@ -150,6 +152,7 @@ def matrix(client, db):
         resource={
             "student_id": str(student.id),
             "default_subject": str(default_subject.id),
+            "default_topic": str(default_topic.id),
             "student_subject": str(student_subject.id),
             "empty_default": str(empty_default.id),
             "empty_student_subject": str(empty_student_subject.id),
@@ -259,7 +262,7 @@ CASES = [
     Case("DELETE", f"{API}/subjects/{{empty_student_subject}}", 401, 204, 404),
     Case("DELETE", f"{API}/subjects/{{empty_default}}", 401, 403, 204),
     Case("POST", f"{API}/sessions", 401, 201, 201,
-         body=lambda _role: {"subject_id": "DEFAULT_SUBJECT"}),
+         body={"subject_id": "DEFAULT_SUBJECT", "topic_id": "DEFAULT_TOPIC"}),
     Case("GET", f"{API}/sessions", 401, 200, 200),
     Case("GET", f"{API}/sessions/{{student_session}}", 401, 200, 404),
     Case("POST", f"{API}/sessions/{{student_end_session}}/end", 401, 200, 404),
@@ -306,6 +309,7 @@ def _deep_replace(value, matrix):
             if value == key:
                 return replacement
         value = value.replace("DEFAULT_SUBJECT", matrix.resource["default_subject"])
+        value = value.replace("DEFAULT_TOPIC", matrix.resource["default_topic"])
     return value
 
 

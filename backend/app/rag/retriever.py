@@ -1,12 +1,14 @@
 """RAG retriever (docs §17.8).  NullRetriever is the fallback when RAG_ENABLED=false."""
 
 import logging
+from uuid import UUID
 
 from sqlalchemy import select
 
 from app.agents.schemas import RetrievedChunk
 from app.models.document_chunk import DocumentChunk
 from app.models.knowledge_document import KnowledgeDocument
+from app.models.topic_chunk import topic_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +16,7 @@ logger = logging.getLogger(__name__)
 class NullRetriever:
     """Used when RAG_ENABLED=false. Always returns ([], "off")."""
 
-    def retrieve(self, subject_id: str, query: str):
+    def retrieve(self, subject_id: str, query: str, topic_id: str | None = None):
         return [], "off"
 
     def health(self) -> bool:
@@ -24,7 +26,7 @@ class NullRetriever:
 class UnavailableRetriever:
     """Keep tutoring available while reporting initialization failures as RAG errors."""
 
-    def retrieve(self, subject_id: str, query: str):
+    def retrieve(self, subject_id: str, query: str, topic_id: str | None = None):
         return [], "error"
 
     def health(self) -> bool:
@@ -52,11 +54,22 @@ class KnowledgeRetriever:
     def health(self) -> bool:
         return bool(self.store.health())
 
-    def retrieve(self, subject_id: str, query: str):
+    def retrieve(self, subject_id: str, query: str, topic_id: str | None = None):
         """Search FAISS, filter by score, look up chunk text in PostgreSQL.
 
         Never raises: returns ``([], "error")`` on failure.
         """
+        if not topic_id:
+            # Legacy sessions have no topic. Never broaden their retrieval to
+            # every chunk in the subject.
+            return [], "empty"
+        return self._retrieve(subject_id, query, topic_id=topic_id)
+
+    def retrieve_subject(self, subject_id: str, query: str):
+        """Explicit subject-wide retrieval for the admin evaluation harness only."""
+        return self._retrieve(subject_id, query, topic_id=None)
+
+    def _retrieve(self, subject_id: str, query: str, topic_id: str | None):
         try:
             hits = [
                 (i, s)
@@ -66,8 +79,11 @@ class KnowledgeRetriever:
             if not hits:
                 return [], "empty"
 
+            subject_uuid = UUID(str(subject_id))
+            topic_uuid = UUID(str(topic_id)) if topic_id is not None else None
+
             with self.session_factory() as db:
-                rows = db.execute(
+                statement = (
                     select(
                         DocumentChunk.vector_id,
                         DocumentChunk.id,
@@ -78,9 +94,15 @@ class KnowledgeRetriever:
                     .join(KnowledgeDocument, KnowledgeDocument.id == DocumentChunk.document_id)
                     .where(
                         DocumentChunk.vector_id.in_([i for i, _ in hits]),
+                        KnowledgeDocument.subject_id == subject_uuid,
                         KnowledgeDocument.status == "indexed",
                     )
-                ).all()
+                )
+                if topic_uuid is not None:
+                    statement = statement.join(
+                        topic_chunks, topic_chunks.c.chunk_id == DocumentChunk.id
+                    ).where(topic_chunks.c.topic_id == topic_uuid)
+                rows = db.execute(statement).all()
 
             by_vid = {r.vector_id: r for r in rows}
             chunks = [

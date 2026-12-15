@@ -16,6 +16,7 @@ from app.database.base import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
     from app.models.knowledge_document import KnowledgeDocument
+    from app.models.topic import Topic
 
 
 class DocumentChunk(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
@@ -34,3 +35,6 @@ class DocumentChunk(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     embedding_reference: Mapped[str | None] = mapped_column(String(100), unique=True)
 
     document: Mapped["KnowledgeDocument"] = relationship(back_populates="chunks")
+    topics: Mapped[list["Topic"]] = relationship(
+        secondary="topic_chunks", back_populates="chunks", passive_deletes=True
+    )

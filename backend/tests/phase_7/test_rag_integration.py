@@ -2,16 +2,22 @@
 
 import uuid
 from contextlib import contextmanager
+from threading import Event, Thread
 from unittest.mock import MagicMock
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import sessionmaker
 
+from app.agents.llm_gateway import FakeGateway
 from app.core.exceptions import ConflictError, NotFoundError
 from app.models.document_chunk import DocumentChunk
 from app.models.knowledge_document import KnowledgeDocument
+from app.models.learning_session import LearningSession
 from app.models.message import Message
 from app.models.subject import Subject
+from app.models.topic import Topic
+from app.models.topic_chunk import topic_chunks
 from app.models.user import User
 from app.rag.ingestion import ingest_document
 from app.rag.retriever import KnowledgeRetriever, NullRetriever, UnavailableRetriever
@@ -24,6 +30,7 @@ from app.services.document_service import (
     _validate_magic_bytes,
     _validate_size,
 )
+from tests.topic_helpers import make_indexed_topic
 
 
 def _cm_factory(db):
@@ -61,6 +68,7 @@ class TestIngestion:
             "txt",
             _cm_factory(db),
             store,
+            gateway=FakeGateway(),
             chunk_size=800,
             chunk_overlap=120,
         )
@@ -90,12 +98,47 @@ class TestIngestion:
         db.add(doc)
         db.commit()
 
-        ingest_document(str(doc.id), b"", "txt", _cm_factory(db), store)
+        ingest_document(str(doc.id), b"", "txt", _cm_factory(db), store, gateway=FakeGateway())
 
         db.expire_all()
         doc = db.get(KnowledgeDocument, doc.id)
         assert doc.status == "failed"
         assert doc.error_message is not None
+
+    def test_topic_extraction_failure_reports_pipeline_stage(
+        self, db, sample_subject, fake_embeddings, tmp_path, caplog
+    ):
+        from app.rag.vector_store_faiss import FaissVectorStore
+
+        store = FaissVectorStore(str(tmp_path / "faiss"), fake_embeddings, dim=384)
+        doc = KnowledgeDocument(
+            subject_id=sample_subject.id,
+            title="Topic Failure",
+            file_name="topic.txt",
+            content_hash="f" * 64,
+            status="pending",
+        )
+        db.add(doc)
+        db.commit()
+        gateway = FakeGateway()
+        gateway.fail_next("extract_topics")
+
+        ingest_document(
+            str(doc.id),
+            b"A valid document about photosynthesis and chlorophyll. " * 20,
+            "txt",
+            _cm_factory(db),
+            store,
+            gateway=gateway,
+        )
+
+        db.expire_all()
+        failed_doc = db.get(KnowledgeDocument, doc.id)
+        assert failed_doc.status == "failed"
+        assert failed_doc.error_message == "Topic extraction failed (LLM_UNAVAILABLE)."
+        assert "stage=topic extraction" in caplog.text
+        assert "error_code=LLM_UNAVAILABLE" in caplog.text
+        assert store.search(str(sample_subject.id), "photosynthesis", k=4) == []
 
     def test_ingestion_failure_after_vector_add_removes_vectors(
         self, db, sample_subject, fake_embeddings, tmp_path
@@ -120,7 +163,7 @@ class TestIngestion:
             raise RuntimeError("failed after add")
 
         store.add = add_then_fail
-        ingest_document(str(doc.id), content, "txt", _cm_factory(db), store)
+        ingest_document(str(doc.id), content, "txt", _cm_factory(db), store, gateway=FakeGateway())
 
         db.expire_all()
         assert db.get(KnowledgeDocument, doc.id).status == "failed"
@@ -141,16 +184,18 @@ class TestRetriever:
         )
         db.add(doc)
         db.flush()
+        topic = make_indexed_topic(db, sample_subject, name="Photosynthesis")
 
         chunk = DocumentChunk(document_id=doc.id, content="Photosynthesis converts light energy", chunk_index=0)
         db.add(chunk)
         db.flush()
+        db.execute(topic_chunks.insert().values(topic_id=topic.id, chunk_id=chunk.id))
         db.commit()
 
         store.add(str(sample_subject.id), [chunk.vector_id], [chunk.content])
 
         retriever = KnowledgeRetriever(store=store, session_factory=_cm_factory(db), k=4, min_score=-1.0)
-        chunks, status = retriever.retrieve(str(sample_subject.id), "Photosynthesis converts light energy")
+        chunks, status = retriever.retrieve(str(sample_subject.id), "Photosynthesis converts light energy", str(topic.id))
         assert status == "ok"
         assert len(chunks) >= 1
         assert chunks[0].content == chunk.content
@@ -188,7 +233,10 @@ class TestRetriever:
         retriever = KnowledgeRetriever(
             store=store, session_factory=_cm_factory(db), k=4, min_score=1.01
         )
-        chunks, status = retriever.retrieve(str(sample_subject.id), "Same text")
+        topic = make_indexed_topic(db, sample_subject, name="Same text")
+        db.execute(topic_chunks.insert().values(topic_id=topic.id, chunk_id=chunk.id))
+        db.commit()
+        chunks, status = retriever.retrieve(str(sample_subject.id), "Same text", str(topic.id))
         assert chunks == []
         assert status == "empty"
 
@@ -196,7 +244,7 @@ class TestRetriever:
         mock_store = MagicMock()
         mock_store.search.side_effect = RuntimeError("FAISS crash")
         retriever = KnowledgeRetriever(store=mock_store, session_factory=_cm_factory(db), k=4, min_score=0.35)
-        chunks, status = retriever.retrieve(str(sample_subject.id), "something")
+        chunks, status = retriever.retrieve(str(sample_subject.id), "something", str(uuid.uuid4()))
         assert status == "error"
         assert chunks == []
 
@@ -206,7 +254,7 @@ class TestRetriever:
         store = FaissVectorStore(str(tmp_path / "faiss"), fake_embeddings, dim=384)
         store.add(str(sample_subject.id), [999999], ["orphan text"])
         retriever = KnowledgeRetriever(store=store, session_factory=_cm_factory(db), k=4, min_score=-1.0)
-        _chunks, status = retriever.retrieve(str(sample_subject.id), "orphan text")
+        _chunks, status = retriever.retrieve(str(sample_subject.id), "orphan text", str(uuid.uuid4()))
         assert status == "empty"
 
     def test_null_retriever(self):
@@ -270,10 +318,13 @@ class TestDocumentService:
         return u
 
     def _svc(self, db, store):
+        from app.agents.llm_gateway import FakeGateway
+
         return DocumentService(
             db, vector_store=store, session_factory=_cm_factory(db),
             settings=MagicMock(max_upload_mb=10, rag_chunk_size=800, rag_chunk_overlap=120),
             sync_ingestion=True,
+            gateway=FakeGateway(),
         )
 
     def test_duplicate_upload_409(self, db, admin_user, sample_subject, sample_txt_bytes, fake_embeddings, tmp_path):
@@ -375,6 +426,219 @@ class TestDocumentService:
         assert db.get(KnowledgeDocument, resp.id) is None
         assert store.search(str(sample_subject.id), "biology", k=4) == []
 
+    @pytest.mark.parametrize("status", ["processing", "failed", "indexed"])
+    def test_delete_removes_documents_in_any_ingestion_status(
+        self, db, admin_user, sample_subject, status
+    ):
+        document = KnowledgeDocument(
+            subject_id=sample_subject.id,
+            title=f"Delete {status}",
+            file_name="delete.txt",
+            content_hash=uuid.uuid4().hex * 2,
+            status=status,
+        )
+        db.add(document)
+        db.flush()
+        chunk = DocumentChunk(
+            document_id=document.id,
+            content="This chunk has an associated vector.",
+            chunk_index=0,
+        )
+        db.add(chunk)
+        db.commit()
+        document_id = document.id
+        vector_id = chunk.vector_id
+        store = MagicMock()
+        service = DocumentService(
+            db,
+            vector_store=store,
+            session_factory=_cm_factory(db),
+        )
+
+        service.delete(admin_user, document_id)
+
+        assert db.get(KnowledgeDocument, document_id) is None
+        assert db.scalar(
+            select(func.count()).select_from(DocumentChunk).where(
+                DocumentChunk.document_id == document_id
+            )
+        ) == 0
+        store.remove.assert_called_once_with(str(sample_subject.id), [vector_id])
+
+    def test_delete_preserves_shared_and_session_referenced_topics(
+        self, db, admin_user, sample_subject
+    ):
+        shared = make_indexed_topic(db, sample_subject, name="Shared deletion topic")
+        session_only = Topic(
+            subject_id=sample_subject.id,
+            name="Session history topic",
+            normalized_name="session history topic",
+        )
+        document = KnowledgeDocument(
+            subject_id=sample_subject.id,
+            title="Topic source",
+            file_name="source.txt",
+            content_hash=uuid.uuid4().hex * 2,
+            status="failed",
+        )
+        db.add_all([session_only, document])
+        db.flush()
+        chunk = DocumentChunk(document_id=document.id, content="Topic material", chunk_index=0)
+        db.add(chunk)
+        db.flush()
+        db.execute(topic_chunks.insert().values(topic_id=session_only.id, chunk_id=chunk.id))
+        db.add(
+            LearningSession(
+                user_id=admin_user.id,
+                subject_id=sample_subject.id,
+                topic_id=session_only.id,
+                status="active",
+            )
+        )
+        db.commit()
+        document_id = document.id
+        shared_id = shared.id
+        session_topic_id = session_only.id
+
+        DocumentService(db, vector_store=MagicMock()).delete(admin_user, document_id)
+
+        assert db.get(Topic, shared_id) is not None
+        assert db.get(Topic, session_topic_id) is not None
+
+    @pytest.mark.parametrize("blocked_stage", ["topic extraction", "vector add"])
+    def test_concurrent_delete_cannot_be_undone_by_ingestion(
+        self, engine, fake_embeddings, tmp_path, blocked_stage
+    ):
+        """Deletion and the final index mutation are ordered safely with ingestion."""
+        SessionFactory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+        admin_id = uuid.uuid4()
+        subject_id = uuid.uuid4()
+        content = b"Photosynthesis chlorophyll sunlight plant biology. " * 30
+        with SessionFactory() as setup_db:
+            admin = User(
+                id=admin_id,
+                name="Concurrent Delete Admin",
+                email=f"concurrent-{uuid.uuid4().hex}@example.test",
+                password_hash="unused-test-hash",
+                role="admin",
+            )
+            subject = Subject(
+                id=subject_id,
+                name=f"Concurrent Delete {uuid.uuid4().hex[:8]}",
+                owner=admin,
+            )
+            document = KnowledgeDocument(
+                subject=subject,
+                title="In-flight document",
+                file_name="in-flight.txt",
+                content_hash=_sha256(content),
+                status="pending",
+                uploaded_by=admin.id,
+            )
+            setup_db.add_all([admin, subject, document])
+            setup_db.commit()
+            document_id = str(document.id)
+
+        extraction_started = Event()
+        allow_extraction_to_finish = Event()
+        deletion_started = Event()
+        deletion_finished = Event()
+        errors = []
+
+        class BlockingGateway(FakeGateway):
+            def extract_topics(self, chunks):
+                if blocked_stage == "topic extraction":
+                    extraction_started.set()
+                    if not allow_extraction_to_finish.wait(timeout=10):
+                        raise TimeoutError("test did not release topic extraction")
+                return super().extract_topics(chunks)
+
+        from app.rag.vector_store_faiss import FaissVectorStore
+
+        store = FaissVectorStore(str(tmp_path / "concurrent-faiss"), fake_embeddings, dim=384)
+        gateway = BlockingGateway()
+        if blocked_stage == "vector add":
+            original_add = store.add
+
+            def blocked_add(subject_id, vector_ids, texts):
+                extraction_started.set()
+                if not allow_extraction_to_finish.wait(timeout=10):
+                    raise TimeoutError("test did not release vector add")
+                original_add(subject_id, vector_ids, texts)
+
+            store.add = blocked_add
+
+        def run_ingestion():
+            try:
+                ingest_document(
+                    document_id,
+                    content,
+                    "txt",
+                    SessionFactory,
+                    store,
+                    gateway=gateway,
+                )
+            except Exception as error:  # noqa: BLE001 - surfaced by assertion below
+                errors.append(error)
+
+        def run_delete():
+            try:
+                with SessionFactory() as delete_db:
+                    user = delete_db.get(User, admin_id)
+                    DocumentService(
+                        delete_db,
+                        vector_store=store,
+                        session_factory=SessionFactory,
+                    ).delete(user, document_id)
+            except Exception as error:  # noqa: BLE001 - surfaced by assertion below
+                errors.append(error)
+            finally:
+                deletion_finished.set()
+
+        ingest_thread = Thread(target=run_ingestion)
+        delete_thread = Thread(target=lambda: (deletion_started.set(), run_delete()))
+        try:
+            ingest_thread.start()
+            assert extraction_started.wait(timeout=10)
+            delete_thread.start()
+            assert deletion_started.wait(timeout=5)
+            if blocked_stage == "topic extraction":
+                assert deletion_finished.wait(timeout=5)
+            else:
+                assert not deletion_finished.wait(timeout=0.1)
+            allow_extraction_to_finish.set()
+            ingest_thread.join(timeout=10)
+            delete_thread.join(timeout=10)
+            assert not ingest_thread.is_alive()
+            assert not delete_thread.is_alive()
+            assert errors == []
+
+            with SessionFactory() as verify_db:
+                assert verify_db.get(KnowledgeDocument, uuid.UUID(document_id)) is None
+                assert verify_db.scalar(
+                    select(func.count()).select_from(DocumentChunk).where(
+                        DocumentChunk.document_id == uuid.UUID(document_id)
+                    )
+                ) == 0
+                assert verify_db.scalar(
+                    select(func.count()).select_from(Topic).where(
+                        Topic.subject_id == subject_id
+                    )
+                ) == 0
+            index = store._indexes.get(str(subject_id))
+            assert index is None or index.ntotal == 0
+        finally:
+            allow_extraction_to_finish.set()
+            ingest_thread.join(timeout=10)
+            delete_thread.join(timeout=10)
+            with SessionFactory() as cleanup_db:
+                cleanup_db.execute(
+                    delete(KnowledgeDocument).where(KnowledgeDocument.id == uuid.UUID(document_id))
+                )
+                cleanup_db.execute(delete(Subject).where(Subject.id == subject_id))
+                cleanup_db.execute(delete(User).where(User.id == admin_id))
+                cleanup_db.commit()
+
     def test_delete_vector_failure_502(self, db, admin_user, sample_subject, fake_embeddings, tmp_path):
         """If index removal fails: 502 and the row still exists."""
         from app.rag.vector_store_faiss import FaissVectorStore
@@ -453,7 +717,14 @@ class TestAgentIntegration:
             document_id=doc.id, content="The mitochondria is the powerhouse of the cell.", chunk_index=0,
         )
         db.add(chunk)
+        topic = Topic(
+            subject_id=sample_subject.id,
+            name="Cellular energy",
+            normalized_name="cellular energy",
+        )
+        db.add(topic)
         db.flush()
+        db.execute(topic_chunks.insert().values(topic_id=topic.id, chunk_id=chunk.id))
         db.commit()
         store.add(str(sample_subject.id), [chunk.vector_id], [chunk.content])
 
@@ -467,6 +738,7 @@ class TestAgentIntegration:
         turn = AgentTurnInput(
             kind="question", student_message="What is the mitochondria?",
             subject_id=str(sample_subject.id), subject_name=sample_subject.name,
+            topic_id=str(topic.id), topic_name=topic.name,
             subject_description=sample_subject.description,
             profile=ProfileSnapshot(current_level="beginner", level_score=0.3, assessment_count=0),
             state=AgentState(), history=[], is_first_turn=True,
@@ -539,10 +811,11 @@ class TestAgentIntegration:
 
         account = register(client, email=f"rag-{uuid.uuid4().hex[:8]}@test.com")
         headers = authorization_for(client, account["email"])
+        topic = make_indexed_topic(db, sample_subject, name="Mitochondria")
         session_response = client.post(
             "/api/v1/sessions",
             headers=headers,
-            json={"subject_id": str(sample_subject.id)},
+            json={"subject_id": str(sample_subject.id), "topic_id": str(topic.id)},
         )
         assert session_response.status_code == 201
 
@@ -562,6 +835,7 @@ class TestAgentIntegration:
         )
         db.add(chunk)
         db.flush()
+        db.execute(topic_chunks.insert().values(topic_id=topic.id, chunk_id=chunk.id))
         db.commit()
 
         store = FaissVectorStore(str(tmp_path / "faiss"), fake_embeddings, dim=384)
@@ -624,6 +898,28 @@ class TestDocumentsAPI:
         assert r.status_code == 200
         assert "items" in r.json()
 
+    @pytest.mark.parametrize("status", ["processing", "failed", "indexed"])
+    def test_admin_can_delete_document_in_any_status(
+        self, client, admin_token, db, sample_subject, status
+    ):
+        document = KnowledgeDocument(
+            subject_id=sample_subject.id,
+            title=f"Delete {status}",
+            file_name="delete.txt",
+            content_hash=uuid.uuid4().hex * 2,
+            status=status,
+        )
+        db.add(document)
+        db.commit()
+
+        response = client.delete(
+            f"/api/v1/documents/{document.id}",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+
+        assert response.status_code == 204, response.text
+        assert db.get(KnowledgeDocument, document.id) is None
+
     def test_search_endpoint_works(self, client, admin_token, db):
         subj = Subject(name=f"SearchSubject-{uuid.uuid4().hex[:8]}")
         db.add(subj)
@@ -672,3 +968,78 @@ class TestDocumentsAPI:
             headers={"Authorization": f"Bearer {admin_token}"},
         )
         assert response.status_code == 413
+
+    def test_pdf_upload_topics_api_and_reindex_end_to_end(
+        self, client, admin_token, db, sample_subject, sample_pdf_bytes, fake_embeddings, tmp_path
+    ):
+        from app.agents.schemas import ExtractedTopic, TopicExtraction
+        from app.rag.vector_store_faiss import FaissVectorStore
+
+        store = FaissVectorStore(str(tmp_path / "faiss"), fake_embeddings, dim=384)
+        retriever = KnowledgeRetriever(
+            store=store,
+            session_factory=_cm_factory(db),
+            k=4,
+            min_score=-1.0,
+        )
+        gateway = client.app.state.agent.gateway
+        topic = TopicExtraction(
+            topics=[
+                ExtractedTopic(
+                    name="PDF fundamentals",
+                    description="Text extracted from the uploaded PDF.",
+                    chunk_indices=[0],
+                )
+            ]
+        )
+        gateway.topic_queue.extend([topic, topic])
+        client.app.state.agent.retriever = retriever
+
+        response = client.post(
+            "/api/v1/documents",
+            data={"subject_id": str(sample_subject.id), "title": "PDF pipeline check"},
+            files={"file": ("pipeline-check.pdf", sample_pdf_bytes, "application/pdf")},
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert response.status_code == 202, response.text
+        document_id = response.json()["id"]
+
+        document_response = client.get(
+            f"/api/v1/documents/{document_id}",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert document_response.status_code == 200, document_response.text
+        assert document_response.json()["status"] == "indexed"
+        assert document_response.json()["error_message"] is None
+
+        topics_response = client.get(
+            f"/api/v1/subjects/{sample_subject.id}/topics",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert topics_response.status_code == 200, topics_response.text
+        topics = topics_response.json()
+        assert [item["name"] for item in topics] == ["PDF fundamentals"]
+
+        chunks, retrieval_status = retriever.retrieve(
+            str(sample_subject.id), "Hello PDF", topics[0]["id"]
+        )
+        assert retrieval_status == "ok"
+        assert len(chunks) == 1
+        assert "Hello PDF" in chunks[0].content
+
+        reindex_response = client.post(
+            f"/api/v1/documents/{document_id}/reindex",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert reindex_response.status_code == 202, reindex_response.text
+        document_response = client.get(
+            f"/api/v1/documents/{document_id}",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert document_response.json()["status"] == "indexed"
+        topics_response = client.get(
+            f"/api/v1/subjects/{sample_subject.id}/topics",
+            headers={"Authorization": f"Bearer {admin_token}"},
+        )
+        assert topics_response.status_code == 200
+        assert [item["name"] for item in topics_response.json()] == ["PDF fundamentals"]

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionFilters } from "@/components/history/SessionFilters";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   createSubject: vi.fn(),
   currentUser: vi.fn(),
   subjectResult: vi.fn(),
+  topicResult: vi.fn(),
   sessionsResult: vi.fn(),
   progressResult: vi.fn(),
 }));
@@ -27,6 +28,8 @@ vi.mock("@/hooks/useSubjects", () => ({
   useCreateSubject: () => ({ isPending: false, mutate: mocks.createSubject }),
 }));
 
+vi.mock("@/hooks/useTopics", () => ({ useTopics: () => mocks.topicResult() }));
+
 vi.mock("@/hooks/useSessions", () => ({
   useCreateSession: () => ({ isPending: false, error: null, mutate: mocks.startSession }),
   useSessions: mocks.sessionsResult,
@@ -36,17 +39,24 @@ vi.mock("@/hooks/useUsers", () => ({ useCurrentUser: () => mocks.currentUser() }
 vi.mock("@/hooks/useProgress", () => ({ useProgressOverview: () => mocks.progressResult(), useSubjectProgress: () => ({ data: null, isLoading: false, error: null }) }));
 
 describe("Phase 2 student interface", () => {
+  afterEach(() => cleanup());
+
   beforeEach(() => {
     mocks.push.mockReset();
     mocks.startSession.mockReset();
     mocks.createSubject.mockReset();
     mocks.createSubject.mockImplementation((body: { name: string }, options: { onSuccess: () => void }) => options.onSuccess());
-    mocks.startSession.mockImplementation((_subjectId: string, options: { onSuccess: (session: { id: string }) => void }) =>
+    mocks.startSession.mockImplementation((_input: { subjectId: string; topicId: string | null }, options: { onSuccess: (session: { id: string }) => void }) =>
       options.onSuccess({ id: "session-123" })
     );
     mocks.currentUser.mockReturnValue({ data: { role: "student" } });
     mocks.subjectResult.mockReturnValue({
       data: [{ id: "math", name: "Mathematics", description: "Learn algebra", is_active: true, owner_id: null, is_default: true, created_at: "2026-01-01" }],
+      isLoading: false,
+      error: null,
+    });
+    mocks.topicResult.mockReturnValue({
+      data: [{ id: "cell-structure", subject_id: "math", name: "Cell structure", description: "Parts and functions of a cell", created_at: "2026-01-01" }],
       isLoading: false,
       error: null,
     });
@@ -62,15 +72,53 @@ describe("Phase 2 student interface", () => {
     });
   });
 
-  it("shows a subject card and opens the session returned by the API", () => {
+  it("selects a subject and topic before opening the created session", () => {
     render(<SubjectsPage />);
     expect(screen.getByRole("heading", { name: "Mathematics" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Choose subject" }));
+    expect(screen.getByRole("heading", { name: "What would you like to explore in Mathematics?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start session" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: /Cell structure/ }));
+    expect(screen.getByRole("button", { name: "Start session" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Start session" }));
-    expect(mocks.startSession).toHaveBeenCalledWith("math", expect.any(Object));
+    expect(mocks.startSession).toHaveBeenCalledWith({ subjectId: "math", topicId: "cell-structure" }, expect.any(Object));
     expect(mocks.push).toHaveBeenCalledWith("/sessions/session-123");
+    fireEvent.click(screen.getByRole("button", { name: "Change subject" }));
     fireEvent.change(screen.getByLabelText("Subject name"), { target: { value: "Astronomy" } });
     fireEvent.click(screen.getByRole("button", { name: "Add subject" }));
     expect(mocks.createSubject).toHaveBeenCalledWith({ name: "Astronomy", description: null }, expect.any(Object));
+  });
+
+  it("handles topic loading, empty, and error states", () => {
+    const { rerender } = render(<SubjectsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose subject" }));
+    mocks.topicResult.mockReturnValueOnce({ data: [], isLoading: true, error: null });
+    rerender(<SubjectsPage />);
+    expect(screen.getByLabelText("Loading topics")).toBeInTheDocument();
+
+    mocks.topicResult.mockReturnValueOnce({ data: [], isLoading: false, error: null });
+    rerender(<SubjectsPage />);
+    expect(screen.getByText("No specific study materials have been uploaded for this subject yet. You can still start your learning session using general subject knowledge. Your session will not be restricted to a predefined syllabus.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue to Session" })).toBeEnabled();
+
+    mocks.topicResult.mockReturnValueOnce({ data: [], isLoading: false, error: new Error("Topics failed"), refetch: vi.fn() });
+    rerender(<SubjectsPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Topics failed");
+  });
+
+  it("starts a general session when the subject has no usable topics", () => {
+    mocks.topicResult.mockReturnValue({ data: [], isLoading: false, error: null, refetch: vi.fn() });
+    render(<SubjectsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose subject" }));
+
+    expect(screen.getByText("No specific study materials have been uploaded for this subject yet. You can still start your learning session using general subject knowledge. Your session will not be restricted to a predefined syllabus.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue to Session" }));
+
+    expect(mocks.startSession).toHaveBeenCalledWith(
+      { subjectId: "math", topicId: null },
+      expect.any(Object),
+    );
+    expect(mocks.push).toHaveBeenCalledWith("/sessions/session-123");
   });
 
   it("capitalizes Physics in the subject list and session filter dropdown", () => {

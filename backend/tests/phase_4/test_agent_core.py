@@ -11,6 +11,7 @@ from app.agents.capabilities.conversation_memory import ConversationMemory
 from app.agents.capabilities.dialogue_engine import AnswerLeakGuard, DialogueEngine
 from app.agents.capabilities.hint_generator import HintGenerator
 from app.agents.capabilities.prompt_builder import PromptBuilder
+from app.agents.capabilities.response_evaluator import ResponseEvaluator
 from app.agents.llm_factory import build_chat_model
 from app.agents.llm_gateway import FakeGateway, LangChainGateway
 from app.agents.prompts import SYSTEM_PROMPT
@@ -19,10 +20,11 @@ from app.agents.schemas import (
     AgentTurnInput,
     ProfileSnapshot,
     SubjectRelevance,
+    TopicExtraction,
     TutorReply,
 )
 from app.agents.socratic_agent import SocraticAgent
-from app.core.exceptions import LLMTimeoutError, LLMUnavailableError
+from app.core.exceptions import LLMRateLimitError, LLMTimeoutError, LLMUnavailableError
 from app.rag.retriever import NullRetriever
 
 pytestmark = pytest.mark.phase4
@@ -117,7 +119,9 @@ def test_prompt_builder_keeps_layers_in_order_and_delimits_student_data():
         else {"sender": "agent", "content": f"agent {index}", "message_type": "guidance"}
         for index in range(12)
     ]
-    turn = make_turn(history=history)
+    turn = make_turn(history=history).model_copy(
+        update={"topic_id": "topic-1", "topic_name": "equivalent fractions"}
+    )
     state = turn.state.model_copy(update={"hint_level": 2, "memory_summary": "The learner knows numerators."})
     memory = ConversationMemory().window(turn, state)
     messages = PromptBuilder(HintGenerator()).tutor_messages(
@@ -125,12 +129,32 @@ def test_prompt_builder_keeps_layers_in_order_and_delimits_student_data():
     )
 
     assert all(isinstance(message, SystemMessage) for message in messages[:6])
-    assert "Teach the session subject dynamically" in messages[4].content
+    assert "selected session topic" in messages[4].content
     assert "targeted hint" in messages[5].content
     assert len(messages[6:-2]) == 10
     assert isinstance(messages[-2], HumanMessage)
     assert messages[-2].content == f"<student_message>{turn.student_message}</student_message>"
     assert isinstance(messages[-1], SystemMessage)
+
+
+def test_general_learning_prompts_use_subject_scope_without_course_material():
+    turn = make_turn()
+    messages = PromptBuilder(HintGenerator()).tutor_messages(
+        turn,
+        turn.state,
+        turn.profile,
+        [],
+        "ask",
+        [],
+    )
+
+    assert "general subject learning" in messages[2].content
+    assert "No predefined topic or" in messages[2].content
+    assert "general subject-learning mode" in messages[4].content
+    relevance_prompt = SocraticAgent._subject_check_messages(turn)[0].content
+    assert "A different concept within the subject is relevant" in relevance_prompt
+    evaluation_prompt = ResponseEvaluator._build_messages(turn, turn.state)[0].content
+    assert "General learning within Basic Mathematics" in evaluation_prompt
 
 
 def test_memory_window_and_retrieval_query_are_bounded():
@@ -298,18 +322,33 @@ def test_model_factory_builds_selected_provider_only(
 
 def test_agent_factory_builds_a_real_gateway_and_keeps_gateway_injection(monkeypatch):
     built_temperatures = []
+    built_models = []
 
     def build_model(settings, temperature, model_name=None):
         built_temperatures.append(temperature)
-        return StubModel(SequenceRunnable([]))
+        model = StubModel(SequenceRunnable([]))
+        built_models.append(model)
+        return model
 
     monkeypatch.setattr(agent_factory, "build_chat_model", build_model)
-    settings = SimpleNamespace(llm_provider="groq", llm_temperature=0.3)
+    settings = SimpleNamespace(
+        llm_provider="groq",
+        llm_model="openai/gpt-oss-20b",
+        judge_model=None,
+        llm_temperature=0.3,
+        llm_max_retries=4,
+    )
 
     agent = agent_factory.build_agent(settings)
     injected = FakeGateway()
 
     assert isinstance(agent.gateway, LangChainGateway)
+    assert agent.gateway._max_retries == 4
+    assert agent.gateway._topic_extraction_method == "json_schema"
+    topic_call = next(
+        call for call in built_models[1].structured_calls if call[0] is TopicExtraction
+    )
+    assert topic_call[1] == {"method": "json_schema", "strict": True}
     assert built_temperatures == [0.3, 0]
     assert agent_factory.build_agent(settings, gateway=injected).gateway is injected
 
@@ -322,13 +361,37 @@ class ProviderTimeout(TimeoutError):
     pass
 
 
+class RateLimitError(Exception):
+    status_code = 429
+
+    def __init__(self, headers=None):
+        self.response = SimpleNamespace(headers=headers or {})
+
+
+class GroqSchemaValidationError(Exception):
+    status_code = 400
+
+    def __init__(self):
+        self.response = SimpleNamespace(
+            status_code=400,
+            json=lambda: {
+                "error": {
+                    "type": "invalid_request_error",
+                    "code": "json_validate_failed",
+                }
+            },
+        )
+
+
 class SequenceRunnable:
     def __init__(self, outcomes):
         self.outcomes = list(outcomes)
         self.calls = 0
+        self.messages = []
 
     def invoke(self, messages):
         self.calls += 1
+        self.messages.append(messages)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
@@ -338,9 +401,22 @@ class SequenceRunnable:
 class StubModel:
     def __init__(self, runnable):
         self.runnable = runnable
+        self.structured_calls = []
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, **kwargs):
+        self.structured_calls.append((schema, kwargs))
         return self.runnable
+
+
+class ModeStubModel:
+    def __init__(self, mode_runnables):
+        self.mode_runnables = mode_runnables
+        self.calls = []
+
+    def with_structured_output(self, schema, **kwargs):
+        method = kwargs.get("method", "function_calling")
+        self.calls.append((schema, kwargs))
+        return self.mode_runnables.get(method, SequenceRunnable([]))
 
 
 @pytest.fixture
@@ -375,6 +451,86 @@ def test_gateway_converts_three_transient_errors_to_unavailable(no_retry_wait):
         gateway.generate_reply([])
 
     assert reply_runnable.calls == 3
+
+
+def test_gateway_logs_safe_provider_failure_metadata(no_retry_wait, caplog):
+    reply_runnable = SequenceRunnable(
+        [ProviderError("credential=do-not-log-this") for _ in range(3)]
+    )
+    gateway = LangChainGateway(StubModel(reply_runnable), StubModel(SequenceRunnable([])))
+
+    with pytest.raises(LLMUnavailableError):
+        gateway.generate_reply([])
+
+    assert "tutor reply failed" in caplog.text
+    assert "provider=" in caplog.text
+    assert "error_type=ProviderError" in caplog.text
+    assert "status_code=500" in caplog.text
+    assert "do-not-log-this" not in caplog.text
+
+
+def test_rate_limit_retry_wait_uses_provider_retry_after_header():
+    error = RateLimitError({"retry-after": "2.5"})
+    retry_state = SimpleNamespace(
+        outcome=SimpleNamespace(exception=lambda: error),
+        attempt_number=1,
+    )
+
+    assert llm_gateway._retry_delay(retry_state) == 2.5
+
+
+def test_groq_token_reset_takes_precedence_over_short_retry_after():
+    error = RateLimitError(
+        {
+            "retry-after": "1",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "17s",
+        }
+    )
+
+    assert llm_gateway._provider_retry_after(error) == 17
+    assert llm_gateway._duration_seconds("2m3.5s") == 123.5
+
+
+def test_gateway_reports_rate_limit_after_configured_attempts(no_retry_wait):
+    runnable = SequenceRunnable([RateLimitError()])
+    gateway = LangChainGateway(
+        StubModel(runnable), StubModel(SequenceRunnable([])), max_retries=0
+    )
+
+    with pytest.raises(LLMRateLimitError) as caught:
+        gateway.generate_reply([])
+
+    assert caught.value.code == "LLM_RATE_LIMITED"
+    assert runnable.calls == 1
+
+
+def test_topic_extraction_retries_groq_schema_validation_with_json_mode(no_retry_wait):
+    strict_runnable = SequenceRunnable([GroqSchemaValidationError()])
+    expected = TopicExtraction(
+        topics=[{"name": "Photosynthesis", "chunk_indices": [0]}]
+    )
+    json_mode_runnable = SequenceRunnable([expected])
+    judge_model = ModeStubModel(
+        {"json_schema": strict_runnable, "json_mode": json_mode_runnable}
+    )
+    gateway = LangChainGateway(
+        StubModel(SequenceRunnable([])),
+        judge_model,
+        topic_extraction_method="json_schema",
+        topic_extraction_strict=True,
+    )
+
+    result = gateway.extract_topics([{"chunk_index": 0, "content": "Photosynthesis."}])
+
+    assert result == expected
+    assert strict_runnable.calls == 1
+    assert json_mode_runnable.calls == 1
+    assert [call[1].get("method") for call in judge_model.calls[-2:]] == [
+        "json_schema",
+        "json_mode",
+    ]
+    assert "Return a JSON object" in json_mode_runnable.messages[0][0].content
 
 
 def test_evaluation_gateway_retries_invalid_structured_output_once(no_retry_wait):

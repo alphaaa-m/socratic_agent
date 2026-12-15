@@ -4,6 +4,7 @@ from app.agents.schemas import SubjectRelevance, TutorReply
 from app.models import Subject
 from tests.phase_1.conftest import register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 pytestmark = pytest.mark.phase4
 
@@ -13,8 +14,9 @@ def test_answer_request_is_saved_as_a_guiding_question_with_fake_gateway(client,
     subject = Subject(name="Phase 4 prompt subject", description="Prompt-injection test subject")
     db.add(subject)
     db.flush()
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, account["email"])
-    session = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)})
+    session = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id), "topic_id": str(topic.id)})
     assert session.status_code == 201, session.text
     fake_gateway.reply_queue.append(
         TutorReply(
@@ -55,9 +57,10 @@ def test_api_enforces_selected_session_subject(
     subject = Subject(name=f"{subject_name} gate test", description=subject_description)
     db.add(subject)
     db.flush()
+    topic = make_indexed_topic(db, subject, name="Test focus")
     account = register(client, email=f"subject-{subject_name.lower()}-{classification}@example.com")
     headers = authorization_for(client, account["email"])
-    session = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)})
+    session = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id), "topic_id": str(topic.id)})
     assert session.status_code == 201, session.text
     fake_gateway.relevance_queue.append(SubjectRelevance(classification=classification, reason="test"))
 
@@ -77,5 +80,5 @@ def test_api_enforces_selected_session_subject(
     if classification != "clearly_unrelated":
         assert response.json()["agent_message"]["content"] == "What do you already know about this topic?"
     else:
-        assert subject.name in response.json()["agent_message"]["content"]
+        assert topic.name in response.json()["agent_message"]["content"]
         assert "related" in response.json()["agent_message"]["content"]

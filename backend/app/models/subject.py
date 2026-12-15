@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.knowledge_document import KnowledgeDocument
     from app.models.learning_progress import LearningProgress
     from app.models.learning_session import LearningSession
+    from app.models.topic import Topic
     from app.models.user import User
 
 
@@ -46,6 +47,9 @@ class Subject(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         back_populates="subject", cascade="all, delete-orphan", passive_deletes=True
     )
     documents: Mapped[list["KnowledgeDocument"]] = relationship(back_populates="subject")
+    topics: Mapped[list["Topic"]] = relationship(
+        back_populates="subject", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     @property
     def is_default(self) -> bool:

@@ -70,10 +70,20 @@ export interface SubjectUpdateRequest {
 export interface LearningSession {
   id: string;
   subject_id: string;
+  topic_id?: string | null;
+  topic_name?: string | null;
   title: string;
   status: SessionStatus;
   started_at: string;
   ended_at: string | null;
+}
+
+export interface Topic {
+  id: string;
+  subject_id: string;
+  name: string;
+  description: string | null;
+  created_at: string;
 }
 
 export interface SessionSummary {

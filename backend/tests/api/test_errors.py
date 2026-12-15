@@ -29,6 +29,7 @@ from app.models import (
 from app.services.session_service import SessionService
 from tests.phase_1.conftest import PASSWORD, register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 API = "/api/v1"
 
@@ -54,9 +55,12 @@ def _default_subject(db):
 def _student_session(client, db, email):
     account = register(client, email=email)
     headers = authorization_for(client, account["email"])
-    subject = _default_subject(db)
+    subject = Subject(name=f"Error subject {uuid.uuid4().hex[:8]}", owner_id=uuid.UUID(account["id"]))
+    db.add(subject)
+    db.flush()
+    topic = make_indexed_topic(db, subject)
     response = client.post(
-        f"{API}/sessions", headers=headers, json={"subject_id": str(subject.id)}
+        f"{API}/sessions", headers=headers, json={"subject_id": str(subject.id), "topic_id": str(topic.id)}
     )
     assert response.status_code == 201, response.text
     return account, headers, response.json()["id"], subject
@@ -179,7 +183,7 @@ class _StubRetriever:
     def __init__(self, status):
         self.status = status
 
-    def retrieve(self, subject_id, query):
+    def retrieve(self, subject_id, query, topic_id=None):
         return [], self.status
 
 

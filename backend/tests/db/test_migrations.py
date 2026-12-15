@@ -56,7 +56,7 @@ def test_alembic_upgrade_check_downgrade_upgrade(temporary_database):
     engine = create_engine(_admin_dsn(database))
     try:
         tables = set(inspect(engine).get_table_names())
-        assert {"users", "subjects", "learning_sessions", "messages", "alembic_version"} <= tables
+        assert {"users", "subjects", "topics", "topic_chunks", "learning_sessions", "messages", "alembic_version"} <= tables
     finally:
         engine.dispose()
 

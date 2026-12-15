@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.capabilities.level_estimator import START_DIFFICULTY
 from app.agents.schemas import AgentState, SessionSummary
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.ids import require_uuid
 from app.models import (
     LearnerAssessment,
@@ -20,6 +20,10 @@ from app.models import (
     Subject,
     User,
 )
+from app.models.document_chunk import DocumentChunk
+from app.models.knowledge_document import KnowledgeDocument
+from app.models.topic import Topic
+from app.models.topic_chunk import topic_chunks
 from app.schemas.common import Page
 
 
@@ -28,9 +32,11 @@ class SessionService:
         self.db = db
         self.agent = agent
 
-    def create(self, user: User, subject_id: UUID) -> LearningSession:
+    def create(self, user: User, subject_id: UUID, topic_id: UUID | None = None) -> LearningSession:
         """FR-SES-01..03: active session, initial agent_state, counters +1."""
         subject_id = require_uuid(subject_id, label="subject_id")
+        if topic_id is not None:
+            topic_id = require_uuid(topic_id, label="topic_id")
         try:
             # This lock prevents retirement between the active check and the
             # session creation transaction.
@@ -47,6 +53,33 @@ class SessionService:
                 # Do not reveal whether the subject is missing or retired.
                 raise NotFoundError("Subject not found.")
 
+            topic_query = (
+                select(Topic)
+                .join(topic_chunks, topic_chunks.c.topic_id == Topic.id)
+                .join(DocumentChunk, DocumentChunk.id == topic_chunks.c.chunk_id)
+                .join(KnowledgeDocument, KnowledgeDocument.id == DocumentChunk.document_id)
+                .where(
+                    Topic.subject_id == subject.id,
+                    KnowledgeDocument.subject_id == subject.id,
+                    KnowledgeDocument.status == "indexed",
+                )
+            )
+            if topic_id is None:
+                has_available_topics = self.db.scalar(
+                    topic_query.with_only_columns(Topic.id).limit(1)
+                )
+                if has_available_topics is not None:
+                    raise BadRequestError(
+                        "Select one of the available topics to start a topic-based session."
+                    )
+                topic = None
+            else:
+                topic = self.db.scalar(
+                    topic_query.where(Topic.id == topic_id).with_for_update(of=Topic)
+                )
+                if topic is None:
+                    raise NotFoundError("Topic not found.")
+
             profile = self.db.scalar(
                 select(LearnerProfile).where(LearnerProfile.user_id == user.id).with_for_update()
             )
@@ -56,6 +89,7 @@ class SessionService:
             learning_session = LearningSession(
                 user_id=user.id,
                 subject_id=subject.id,
+                topic_id=topic.id if topic is not None else None,
                 status="active",
                 ended_at=None,
                 agent_state=AgentState(
@@ -81,16 +115,16 @@ class SessionService:
                 .values(user_id=user.id, subject_id=subject.id)
                 .on_conflict_do_nothing(index_elements=["user_id", "subject_id"])
             )
+            progress_updates = {"last_activity_at": func.now()}
+            if topic is not None:
+                progress_updates["topics_attempted"] = LearningProgress.topics_attempted + 1
             self.db.execute(
                 update(LearningProgress)
                 .where(
                     LearningProgress.user_id == user.id,
                     LearningProgress.subject_id == subject.id,
                 )
-                .values(
-                    topics_attempted=LearningProgress.topics_attempted + 1,
-                    last_activity_at=func.now(),
-                )
+                .values(**progress_updates)
             )
             self.db.commit()
         except Exception:

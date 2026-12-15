@@ -102,6 +102,14 @@ p { text-wrap: pretty; }
 .dashboard-hero .muted { max-width: 580px; margin: 0; color: rgb(246 249 242 / 72%); line-height: 1.55; }
 .dashboard-hero .inline-button { position: relative; z-index: 1; flex: 0 0 auto; margin: 0; }
 .subject-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.topic-card { min-height: 150px; display: grid; align-content: start; gap: .65rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); text-align: left; }
+.topic-card .eyebrow { color: var(--forest); }
+.topic-card strong { font-size: 1.05rem; }
+.topic-card .muted { font-size: .88rem; line-height: 1.45; }
+.topic-card.selected { border-color: var(--forest); box-shadow: 0 0 0 3px rgb(43 78 68 / 17%); }
+.topic-start { width: auto; min-width: 190px; }
+.session-topic { margin: .55rem 0 0; color: rgb(246 249 242 / 75%); font-size: .9rem; }
 .subject-card, .panel, .admin-form { padding: 1.25rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 4px 16px rgb(11 32 31 / 4%); }
 .subject-card { min-height: 310px; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; overflow: hidden; transition: transform var(--motion-fast) var(--ease-out), border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
 .subject-card:hover { transform: translateY(-4px); border-color: #bdcfae; box-shadow: 0 14px 32px rgb(11 32 31 / 8%); }

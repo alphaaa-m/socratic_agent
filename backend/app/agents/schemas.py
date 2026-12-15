@@ -54,6 +54,16 @@ class SubjectRelevance(BaseModel):
     reason: str
 
 
+class ExtractedTopic(BaseModel):
+    name: str = Field(min_length=2, max_length=160)
+    description: str | None = Field(default=None, max_length=1000)
+    chunk_indices: list[int] = Field(min_length=1)
+
+
+class TopicExtraction(BaseModel):
+    topics: list[ExtractedTopic] = Field(default_factory=list)
+
+
 class SessionSummary(BaseModel):
     outcome: Literal["resolved", "partial", "unresolved"]
     overview: str
@@ -78,6 +88,8 @@ class AgentTurnInput(BaseModel):
     student_message: str
     subject_id: str
     subject_name: str
+    topic_id: str | None = None
+    topic_name: str | None = None
     subject_description: str | None = None
     profile: ProfileSnapshot
     state: AgentState

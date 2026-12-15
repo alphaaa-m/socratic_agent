@@ -4,9 +4,11 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 
 from app.agents.capabilities.prompt_safety import neutralize_untrusted_delimiters
 from app.agents.prompts import (
+    GENERAL_SUBJECT_CONTEXT_TEMPLATE,
     MEMORY_TEMPLATE,
     MODE_INSTRUCTIONS,
     NO_REFERENCE_MATERIAL,
+    NO_REFERENCE_MATERIAL_GENERAL,
     OUTPUT_REQUIREMENTS,
     REFERENCE_MATERIAL_TEMPLATE,
     STUDENT_CONTEXT_TEMPLATE,
@@ -48,7 +50,7 @@ class PromptBuilder:
             self._student_context_layer(turn, state, learner, evaluation),
             self._subject_context_layer(turn, state),
             self._memory_layer(state),
-            self._reference_material_layer(chunks),
+            self._reference_material_layer(chunks, turn),
             self._mode_layer(state, mode),
             *self._history_layer(history),
             self._student_message_layer(turn),
@@ -88,12 +90,18 @@ class PromptBuilder:
 
     @staticmethod
     def _subject_context_layer(turn, state) -> SystemMessage:
+        topic_name = getattr(turn, "topic_name", None)
+        template = SUBJECT_CONTEXT_TEMPLATE if topic_name else GENERAL_SUBJECT_CONTEXT_TEMPLATE
+        topic_instructions = (
+            "(legacy session without a selected topic)" if topic_name is None else topic_name
+        )
         return SystemMessage(
-            content=SUBJECT_CONTEXT_TEMPLATE.format(
+            content=template.format(
                 subject_name=neutralize_untrusted_delimiters(turn.subject_name),
                 subject_description=neutralize_untrusted_delimiters(
                     turn.subject_description or "(no description provided)"
                 ),
+                topic_name=neutralize_untrusted_delimiters(topic_instructions),
                 core_question=neutralize_untrusted_delimiters(
                     state.core_question or "(not yet set)"
                 ),
@@ -114,7 +122,7 @@ class PromptBuilder:
         )
 
     @staticmethod
-    def _reference_material_layer(chunks) -> SystemMessage:
+    def _reference_material_layer(chunks, turn) -> SystemMessage:
         references = []
         for index, chunk in enumerate(chunks or [], start=1):
             if isinstance(chunk, dict):
@@ -126,7 +134,12 @@ class PromptBuilder:
             safe_title = neutralize_untrusted_delimiters(str(title))
             safe_content = neutralize_untrusted_delimiters(str(content))
             references.append(f"[{index}] ({safe_title}) {safe_content}")
-        material = "\n".join(references) if references else NO_REFERENCE_MATERIAL
+        if references:
+            material = "\n".join(references)
+        elif getattr(turn, "topic_name", None):
+            material = NO_REFERENCE_MATERIAL
+        else:
+            material = NO_REFERENCE_MATERIAL_GENERAL
         return SystemMessage(content=REFERENCE_MATERIAL_TEMPLATE.format(reference_material=material))
 
     def _mode_layer(self, state, mode) -> SystemMessage:

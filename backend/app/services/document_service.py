@@ -8,7 +8,7 @@ import mimetypes
 from collections.abc import Callable
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,7 +17,10 @@ from app.core.exceptions import AppError, BadRequestError, ConflictError, NotFou
 from app.core.ids import require_uuid
 from app.models.document_chunk import DocumentChunk
 from app.models.knowledge_document import KnowledgeDocument
+from app.models.learning_session import LearningSession
 from app.models.subject import Subject
+from app.models.topic import Topic
+from app.models.topic_chunk import topic_chunks
 from app.models.user import User
 from app.rag.vector_store import VectorStore
 from app.schemas.common import Page
@@ -115,6 +118,7 @@ class DocumentService:
         *,
         task_scheduler: Callable[..., object] | None = None,
         sync_ingestion: bool = False,
+        gateway=None,
     ):
         self.db = db
         self.vector_store = vector_store
@@ -122,6 +126,7 @@ class DocumentService:
         self.settings = settings
         self.task_scheduler = task_scheduler
         self.sync_ingestion = sync_ingestion
+        self.gateway = gateway
 
     def upload(
         self,
@@ -239,9 +244,8 @@ class DocumentService:
         return DocumentResponse.model_validate(doc)
 
     def delete(self, user: User, document_id: UUID | str) -> None:
-        """Remove vectors before deleting their PostgreSQL source rows."""
-        doc = self._get_document(user, document_id)
-        self._ensure_not_processing(doc)
+        """Delete any non-missing document while serializing its vector mutations."""
+        doc = self._get_document(user, document_id, for_update=True)
         vector_ids = list(
             self.db.scalars(
                 select(DocumentChunk.vector_id).where(DocumentChunk.document_id == doc.id)
@@ -258,6 +262,14 @@ class DocumentService:
                 raise VectorStoreError("Vector store removal failed.") from exc
 
         self.db.delete(doc)
+        self.db.flush()
+        self.db.execute(
+            delete(Topic).where(
+                Topic.subject_id == doc.subject_id,
+                ~exists(select(topic_chunks.c.topic_id).where(topic_chunks.c.topic_id == Topic.id)),
+                ~exists(select(LearningSession.id).where(LearningSession.topic_id == Topic.id)),
+            )
+        )
         self.db.commit()
 
     def reindex(self, user: User, document_id: UUID | str) -> DocumentResponse:
@@ -364,9 +376,11 @@ class DocumentService:
             if (row := by_vector_id.get(vector_id)) is not None
         ]
 
-    def _get_document(self, user: User, document_id: UUID | str) -> KnowledgeDocument:
+    def _get_document(
+        self, user: User, document_id: UUID | str, *, for_update: bool = False
+    ) -> KnowledgeDocument:
         document_uuid = require_uuid(document_id, label="document_id")
-        doc = self.db.scalar(
+        query = (
             select(KnowledgeDocument)
             .join(Subject, Subject.id == KnowledgeDocument.subject_id)
             .where(
@@ -374,12 +388,19 @@ class DocumentService:
                 Subject.visible_to(user.id),
             )
         )
+        if for_update:
+            query = query.with_for_update(of=KnowledgeDocument)
+        doc = self.db.scalar(query)
         if doc is None:
             raise NotFoundError("Document not found.")
         return doc
 
     def _require_indexing(self) -> None:
-        if self.vector_store is None or self.session_factory is None:
+        if (
+            self.vector_store is None
+            or self.session_factory is None
+            or not callable(getattr(self.gateway, "extract_topics", None))
+        ):
             raise RagUnavailableError()
         if not self.sync_ingestion and self.task_scheduler is None:
             raise RuntimeError("A background task scheduler is required for document ingestion.")
@@ -397,6 +418,7 @@ class DocumentService:
             "chunk_overlap": self.settings.rag_chunk_overlap if self.settings else 120,
         }
         args = (document_id, content, ext, self.session_factory, self.vector_store)
+        kwargs["gateway"] = self.gateway
         self._schedule(ingest_document, args, kwargs)
 
     def _schedule_reindex(self, document_id: str) -> None:
@@ -404,7 +426,7 @@ class DocumentService:
 
         self._schedule(
             reindex_document,
-            (document_id, self.session_factory, self.vector_store),
+            (document_id, self.session_factory, self.vector_store, self.gateway),
             {},
         )
 
