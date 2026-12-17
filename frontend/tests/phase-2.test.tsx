@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionFilters } from "@/components/history/SessionFilters";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -36,6 +36,7 @@ vi.mock("@/hooks/useUsers", () => ({ useCurrentUser: () => mocks.currentUser() }
 vi.mock("@/hooks/useProgress", () => ({ useProgressOverview: () => mocks.progressResult(), useSubjectProgress: () => ({ data: null, isLoading: false, error: null }) }));
 
 describe("Phase 2 student interface", () => {
+  afterEach(cleanup);
   beforeEach(() => {
     mocks.push.mockReset();
     mocks.startSession.mockReset();
@@ -167,5 +168,16 @@ describe("Phase 2 student interface", () => {
     render(<DashboardPage />);
     expect(screen.getByRole("heading", { name: "Welcome back, Amina." })).toBeInTheDocument();
     expect(screen.getByText("Recent algebra")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Resume session" })).toHaveAttribute("href", "/sessions/one");
+    fireEvent.click(screen.getByRole("button", { name: "Start session in Mathematics" }));
+    expect(mocks.push).toHaveBeenCalledWith("/sessions/session-123");
+  });
+
+  it("filters the catalog and restores it on clear", () => {
+    render(<SubjectsPage />);
+    fireEvent.change(screen.getByLabelText("Search subjects"), { target: { value: "biology" } });
+    expect(screen.queryByRole("heading", { name: "Mathematics" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getByRole("heading", { name: "Mathematics" })).toBeInTheDocument();
   });
 });

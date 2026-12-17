@@ -90,6 +90,16 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
           <p className="read-only-notice" role="status">This {session.status} session is read-only.</p>
         ) : resolved ? null : (
           <div className="chat-controls">
+            {!messages.isLoading && !messages.data?.items.length && !draft && !send.isPending && (
+              <div className="starters">
+                {["Help me understand ", "Quiz me on ", "Check my reasoning about "].map(prompt => (
+                  <button key={prompt} type="button" onClick={() => {
+                    setDraft(prompt);
+                    document.getElementById("chat-message")?.focus();
+                  }}>{prompt.trim()}…</button>
+                ))}
+              </div>
+            )}
             <MessageInput value={draft} onChange={setDraft} onSend={submit} isSending={send.isPending || hint.isPending} />
             <div className="chat-actions">
               <HintButton onRequest={() => { setNotice(null); hint.mutate(); }} isRequesting={hint.isPending} disabled={send.isPending} />

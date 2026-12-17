@@ -18,7 +18,7 @@ export function ChatWindow({ messages, assessments = [], isResponding }: { messa
   }, [messages, isResponding]);
 
   if (!orderedMessages.length && !isResponding) {
-    return <section className="chat-log empty-chat" role="log" aria-live="polite" aria-label="Tutoring conversation">Start by asking a question.</section>;
+    return <section className="chat-log empty-chat" role="log" aria-live="polite" aria-label="Tutoring conversation"><div><span className="chat-star" aria-hidden>✳</span><h2>Start by asking a question.</h2><p>Share what you know so far, even if you’re unsure.</p></div></section>;
   }
 
   return (
