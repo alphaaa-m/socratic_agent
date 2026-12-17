@@ -15,7 +15,8 @@ Render. Only FastAPI and Alembic need the Supabase PostgreSQL connection.
 2. Review the target and pending changes before applying them. The first
    installation creates nine app tables, seeds six subjects and enables row
    level security. The backend connects as the table owner. The public API
-   needs no access. Keep Alembic as the single migration history.
+   needs no access. Alembic owns the application tables. The optional
+   Supabase vector schema is installed separately after Alembic.
 3. From backend with the virtual environment active, run these commands once
    the database changes are approved.
 
@@ -51,7 +52,8 @@ Render. Only FastAPI and Alembic need the Supabase PostgreSQL connection.
    model you use. Add the corresponding key only on Render. The supported
    pairs are groq/GROQ_API_KEY, gemini/GOOGLE_API_KEY, openai/OPENAI_API_KEY
    and anthropic/ANTHROPIC_API_KEY. Leave JUDGE_MODEL unset to reuse the model.
-   The lightweight build omits local embeddings and FAISS. Keep RAG disabled.
+   The lightweight build omits local embeddings and FAISS. Enable hosted
+   retrieval using the settings in section 4 after the first health check.
 5. Deploy and open the Render URL followed by /api/v1/health. Confirm
    status and database both say ok. Copy the HTTPS service URL.
 
@@ -73,3 +75,62 @@ Render. Only FastAPI and Alembic need the Supabase PostgreSQL connection.
 For subsequent releases, review and apply pending Alembic migrations once
 before rolling out code that requires them. Avoid running migrations on every
 service restart.
+
+## 4. Enable hosted document retrieval
+
+Maiexis already has the private vector schema. On a fresh Supabase project,
+apply `supabase/migrations/20261217214558_hosted_document_vectors.sql` once
+after Alembic. This requires the vector extension in the extensions schema.
+The backend uses the table owner connection. Do not expose maiexis_rag via
+the Data API. Remove that schema before downgrading the core chunk table.
+
+In Render > Environment, set these values together. Replace the key
+placeholders with actual server secrets and keep them out of Git and Vercel.
+
+```dotenv
+RAG_ENABLED=true
+RAG_BACKEND=pgvector
+MAX_UPLOAD_MB=4
+SUPABASE_URL=https://hnjvakbftwadllxuozbf.supabase.co
+SUPABASE_SECRET_KEY=<sb_secret_...>
+GOOGLE_API_KEY=<Google AI Studio key>
+LLM_PROVIDER=groq
+LLM_MODEL=openai/gpt-oss-20b
+GROQ_API_KEY=<Groq key>
+```
+
+Get the [Supabase secret key](https://supabase.com/dashboard/project/hnjvakbftwadllxuozbf/settings/api-keys),
+[Google key](https://aistudio.google.com/apikey) and [Groq key](https://console.groq.com/keys).
+Leave JUDGE_MODEL unset to reuse the tutor model. Keep the existing DATABASE_URL
+and JWT_SECRET. Use Save and deploy. If another real tutor model is already
+working, keep its provider, key and model. Google handles embeddings independently.
+
+Check /api/v1/health for database and vector_store both ok. This verifies the
+database connection and schema only. The first admin upload creates or checks
+the private maiexis-documents bucket. Never make it public. The secret key
+grants privileged access to the project. Use it only on the trusted backend.
+
+Sign up and verify that you can log in to your own account. From the repository
+root in PowerShell with backend/.env pointing to Maiexis, run the following
+with your own verified account email. The script prompts privately for a
+password. It promotes an existing account without changing its password.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe scripts/create_admin.py --email "your-email@example.com"
+```
+
+Sign out and back in, then visit /admin/documents. Upload a small UTF-8 TXT,
+Markdown or text-based PDF with a distinctive fact under a shared subject.
+Wait for indexed, search for that fact, then ask a question about it in the
+same subject. Check the bucket for the original file. Deleting the document
+removes the original and cascades to its chunks and vectors. Scanned PDFs
+need OCR first. Keep production files under 4 MB for the Vercel proxy.
+
+Only upload material suitable for all learners of that subject. Text and
+search queries go to Gemini Embedding 2, and selected passages go to the
+tutor provider. Free tiers have usage limits and data-use terms. Start with
+short documents. After a quota error, retry indexing from the admin page
+once capacity returns. Indexing runs in the backend process, so avoid
+redeploying during uploads. For local FAISS use RAG_BACKEND=faiss and install
+the full requirements.txt against a separate local database.

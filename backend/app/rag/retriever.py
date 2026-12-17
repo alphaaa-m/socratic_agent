@@ -53,7 +53,7 @@ class KnowledgeRetriever:
         return bool(self.store.health())
 
     def retrieve(self, subject_id: str, query: str):
-        """Search FAISS, filter by score, look up chunk text in PostgreSQL.
+        """Search the subject index, filter by score, look up chunk text in PostgreSQL.
 
         Never raises: returns ``([], "error")`` on failure.
         """
@@ -78,6 +78,7 @@ class KnowledgeRetriever:
                     .join(KnowledgeDocument, KnowledgeDocument.id == DocumentChunk.document_id)
                     .where(
                         DocumentChunk.vector_id.in_([i for i, _ in hits]),
+                        KnowledgeDocument.subject_id == subject_id,
                         KnowledgeDocument.status == "indexed",
                     )
                 ).all()

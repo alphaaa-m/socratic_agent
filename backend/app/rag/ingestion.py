@@ -25,7 +25,11 @@ def _mark_failed(session_factory: SessionFactory, document_id: str, error: Excep
             if doc is None:
                 return
             doc.status = "failed"
-            doc.error_message = str(error)[:500]
+            # SQLAlchemy exceptions can include entire chunks and vector parameters.
+            doc.error_message = (
+                str(error)[:500] if isinstance(error, (ValueError, RuntimeError))
+                else "Indexing failed. Check backend logs and retry."
+            )
             db.commit()
     except Exception:
         logger.exception("failed to mark document %s as failed", document_id)

@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     google_api_key: SecretStr | None = None  # Gemini via langchain-google-genai
 
     rag_enabled: bool = False
+    rag_backend: Literal["faiss", "pgvector"] = "faiss"
+    supabase_url: str = ""
+    supabase_secret_key: SecretStr | None = None
     faiss_index_dir: str = "./data/faiss"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     rag_top_k: int = 4
