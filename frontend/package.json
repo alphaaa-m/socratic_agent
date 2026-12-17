@@ -25,13 +25,19 @@
     "postcss": "8.5.34"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "16.3.0",
+    "@types/jest-axe": "^3.5.9",
     "@types/node": "^20.0.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "jest-axe": "^9.0.0",
     "jsdom": "^24.0.0",
     "msw": "^2.15.0",
+    "supabase": "^3.7.0",
     "typescript": "^5.4.0",
     "vitest": "4.1.12"
   }

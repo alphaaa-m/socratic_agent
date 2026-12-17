@@ -9,7 +9,8 @@ from app.database.base import Base
 
 config = context.config
 url = config.get_main_option("sqlalchemy.url") or get_settings().database_url
-config.set_main_option("sqlalchemy.url", url)
+# ConfigParser treats percent escapes in URL-encoded passwords as interpolation.
+config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 
