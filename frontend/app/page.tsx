@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { REFRESH_COOKIE } from "@/lib/auth-cookies";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -48,7 +50,9 @@ const features = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const signedIn = (await cookies()).has(REFRESH_COOKIE);
+  const destination = signedIn ? "/dashboard" : "/register";
   return (
     <main className="landing-page" id="top">
       <header className="landing-header">
@@ -71,9 +75,9 @@ export default function HomePage() {
             <Link href="#about">About</Link>
           </nav>
           <div className="landing-header-actions">
-            <Link className="landing-login" href="/login">Log in</Link>
-            <Link className="landing-button landing-button-small" href="/register">
-              Start learning <span aria-hidden="true">↗</span>
+            {!signedIn && <Link className="landing-login" href="/login">Log in</Link>}
+            <Link className="landing-button landing-button-small" href={destination}>
+              {signedIn ? "Dashboard" : "Start learning"} <span aria-hidden="true">↗</span>
             </Link>
           </div>
         </div>
@@ -92,7 +96,7 @@ export default function HomePage() {
                 Your Socratic AI learning companion asks thoughtful questions, challenges assumptions, and helps you discover understanding that lasts.
               </p>
               <div className="landing-hero-actions">
-                <Link className="landing-button" href="/register">Start exploring <span aria-hidden="true">↗</span></Link>
+                <Link className="landing-button" href={destination}>{signedIn ? "Continue learning" : "Start exploring"} <span aria-hidden="true">↗</span></Link>
                 <Link className="landing-text-link" href="#how-it-works">Discover how it works <span aria-hidden="true">↓</span></Link>
               </div>
               <div className="landing-hero-note">
@@ -184,7 +188,7 @@ export default function HomePage() {
           <p className="landing-eyebrow">Your next idea starts here</p>
           <h2 id="cta-title">The next great idea <em>starts with a question.</em></h2>
           <p>Stop collecting answers. Start building the ability to discover them.</p>
-          <Link className="landing-button landing-button-light" href="/register">Start your learning journey <span aria-hidden="true">↗</span></Link>
+          <Link className="landing-button landing-button-light" href={destination}>{signedIn ? "Back to dashboard" : "Start your learning journey"} <span aria-hidden="true">↗</span></Link>
         </Reveal>
         <div className="cta-decoration cta-decoration-one" aria-hidden="true" />
         <div className="cta-decoration cta-decoration-two" aria-hidden="true" />

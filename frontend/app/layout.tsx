@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Providers } from "./providers";
 import "./globals.css";
 import "./landing.css";
+import "./workspace.css";
 
 export const metadata: Metadata = {
   title: "Maiexis AI",

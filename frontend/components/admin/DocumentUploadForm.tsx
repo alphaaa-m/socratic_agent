@@ -12,7 +12,8 @@ const ALLOWED_MIME_TYPES: Record<string, string[]> = {
   txt: ["text/plain"],
   md: ["text/markdown", "text/x-markdown", "text/plain"],
 };
-const MAX_FILE_SIZE_MB = 10;
+// Allow space for multipart metadata in the Vercel function request.
+const MAX_FILE_SIZE_MB = process.env.NODE_ENV === "production" ? 4 : 10;
 
 export function DocumentUploadForm() {
   const { data: subjects, isLoading: subjectsLoading, error: subjectsError } = useSubjects();
@@ -109,7 +110,7 @@ export function DocumentUploadForm() {
       </label>
 
       <label>
-        File (.pdf, .txt, .md)
+        File (.pdf, .txt, .md) · Up to {MAX_FILE_SIZE_MB} MB
         <input
           ref={fileRef}
           type="file"
@@ -117,6 +118,11 @@ export function DocumentUploadForm() {
           required
         />
       </label>
+
+      <small>
+        Use material you can share with this subject’s learners. Hosted indexing sends
+        text to Google, and the tutor may send relevant passages to its AI provider.
+      </small>
 
       <label>
         Description (optional)

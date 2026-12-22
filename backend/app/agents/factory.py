@@ -41,18 +41,23 @@ def build_agent(settings, gateway=None, retriever=None, session_factory=None):
 
 
 def _build_retriever(settings, session_factory=None):
-    """Build the real KnowledgeRetriever backed by FAISS."""
+    """Load only the dependencies used by the selected store."""
     try:
-        from app.rag.embeddings import get_embeddings
-        from app.rag.vector_store_faiss import FaissVectorStore
-
         if session_factory is None:
             from app.database.session import SessionLocal
 
             session_factory = SessionLocal
 
-        embeddings = get_embeddings(settings)
-        store = FaissVectorStore(settings.faiss_index_dir, embeddings, dim=384)
+        if getattr(settings, "rag_backend", "faiss") == "pgvector":
+            from app.rag.hosted import HostedStore
+
+            store = HostedStore.from_settings(settings, session_factory)
+        else:
+            from app.rag.embeddings import get_embeddings
+            from app.rag.vector_store_faiss import FaissVectorStore
+
+            embeddings = get_embeddings(settings)
+            store = FaissVectorStore(settings.faiss_index_dir, embeddings, dim=384)
         return KnowledgeRetriever(
             store=store,
             session_factory=session_factory,

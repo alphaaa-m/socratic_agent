@@ -118,6 +118,7 @@ class DocumentService:
     ):
         self.db = db
         self.vector_store = vector_store
+        self.storage = getattr(vector_store, "storage", None)
         self.session_factory = session_factory
         self.settings = settings
         self.task_scheduler = task_scheduler
@@ -180,12 +181,27 @@ class DocumentService:
         )
         self.db.add(doc)
         try:
-            self.db.commit()
+            self.db.flush()
         except IntegrityError as exc:
             self.db.rollback()
             raise ConflictError(
                 "This document has already been uploaded for this subject."
             ) from exc
+        if self.storage is not None:
+            doc_id = doc.id
+            try:
+                self.storage.upload(doc_id, ext, content)
+            except Exception as exc:
+                self.db.rollback()
+                raise VectorStoreError("Private document storage upload failed.") from exc
+            try:
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                self.storage.delete(doc_id, ext)
+                raise
+        else:
+            self.db.commit()
         self.db.refresh(doc)
         response = DocumentResponse.model_validate(doc)
 
@@ -248,7 +264,13 @@ class DocumentService:
             )
         )
 
-        if vector_ids:
+        if self.storage is not None:
+            # Hosted vectors are removed by the chunk foreign key cascade.
+            try:
+                self.storage.delete(doc.id, _validate_extension(doc.file_name))
+            except Exception as exc:
+                raise VectorStoreError("Private document removal failed.") from exc
+        elif vector_ids:
             if self.vector_store is None:
                 raise VectorStoreError("Vector store is unavailable; document was not deleted.")
             try:
@@ -330,7 +352,10 @@ class DocumentService:
 
         # End the authorization read transaction before search embeds the query.
         self.db.rollback()
-        hits = self.vector_store.search(str(subject_uuid), query, top_k)
+        try:
+            hits = self.vector_store.search(str(subject_uuid), query, top_k)
+        except Exception as exc:
+            raise VectorStoreError("Document search failed. Check the embedding service and quota.") from exc
         min_score = self.settings.rag_min_score if self.settings else 0.35
         hits = [(vector_id, score) for vector_id, score in hits if score >= min_score]
         if not hits:

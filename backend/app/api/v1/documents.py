@@ -88,7 +88,7 @@ def list_documents(
 
 
 @router.post("", response_model=DocumentResponse, status_code=202)
-async def upload_document(
+def upload_document(
     user: AdminUser,
     db: DB,
     request: Request,
@@ -101,9 +101,9 @@ async def upload_document(
 ):
     settings = get_settings()
     try:
-        content = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+        content = file.file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     finally:
-        await file.close()
+        file.file.close()
     return _doc_service(db, request, background_tasks.add_task).upload(
         user,
         subject_id,

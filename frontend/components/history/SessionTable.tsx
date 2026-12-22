@@ -1,5 +1,6 @@
 "use client";
 
+import { SubjectMark } from "@/components/subjects/SubjectMark";
 import { useRouter } from "next/navigation";
 
 import type { LearningSession, Subject } from "@/types/api";
@@ -33,7 +34,7 @@ export function SessionTable({ sessions, subjects }: SessionTableProps) {
               }}
             >
               <td>{session.title || "New session"}</td>
-              <td>{names.get(session.subject_id) ?? "Unavailable subject"}</td>
+              <td><span className="history-subject"><SubjectMark name={names.get(session.subject_id) ?? ""}/>{names.get(session.subject_id) ?? "Unavailable subject"}</span></td>
               <td><span className={`status-badge ${session.status}`}>{session.status}</span></td>
               <td>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.started_at))}</td>
             </tr>
