@@ -16,6 +16,7 @@ from app.models import (
     LearningSession,
     Message,
     Subject,
+    Topic,
 )
 from app.models.user import User
 from app.schemas.assessment import AssessmentResponse
@@ -33,6 +34,8 @@ class TurnContext:
     subject_id: str
     subject_name: str
     subject_description: str | None
+    topic_id: str | None
+    topic_name: str | None
     history: list[dict]
     message_count: int
 
@@ -85,6 +88,8 @@ class TutoringService:
             subject_id=context.subject_id,
             subject_name=context.subject_name,
             subject_description=context.subject_description,
+            topic_id=context.topic_id,
+            topic_name=context.topic_name,
             profile=context.profile,
             state=context.state,
             history=context.history,
@@ -132,6 +137,8 @@ class TutoringService:
             subject_id=context.subject_id,
             subject_name=context.subject_name,
             subject_description=context.subject_description,
+            topic_id=context.topic_id,
+            topic_name=context.topic_name,
             profile=context.profile,
             state=context.state,
             history=context.history,
@@ -193,6 +200,7 @@ class TutoringService:
             # The foreign-key constraint normally makes this impossible, but it
             # avoids sending incomplete context to the agent if data is corrupt.
             raise NotFoundError("Subject not found.")
+        topic = self.db.get(Topic, session.topic_id) if session.topic_id is not None else None
 
         message_count = self.db.scalar(
             select(func.count()).select_from(Message).where(Message.session_id == session.id)
@@ -225,6 +233,8 @@ class TutoringService:
             subject_id=str(subject.id),
             subject_name=subject.name,
             subject_description=subject.description,
+            topic_id=str(topic.id) if topic is not None else None,
+            topic_name=topic.name if topic is not None else None,
             history=history,
             message_count=message_count,
         )

@@ -10,6 +10,7 @@ from app.models import (
 )
 from tests.phase_1.conftest import register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 
 def create(client, db, email):
@@ -17,8 +18,9 @@ def create(client, db, email):
     subject = Subject(name=f"Subject {email}", description="Tests")
     db.add(subject)
     db.flush()
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, email)
-    response = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)})
+    response = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id), "topic_id": str(topic.id)})
     assert response.status_code == 201, response.text
     return user_data, headers, response.json()["id"]
 

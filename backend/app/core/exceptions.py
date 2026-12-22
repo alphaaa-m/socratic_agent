@@ -37,6 +37,7 @@ class AppError(Exception):
         self.message = message or self.message
         self.code = code or self.code
         self.details = details or []
+        super().__init__(self.message)
 
 
 class NotImplementedYet(AppError):
@@ -73,6 +74,10 @@ class TurnConflictError(ConflictError):
 
 class LLMUnavailableError(AppError):
     status_code, code, message = 503, "LLM_UNAVAILABLE", "The tutor is not available. Try again."
+
+
+class LLMRateLimitError(AppError):
+    status_code, code, message = 429, "LLM_RATE_LIMITED", "The AI service is rate limited. Try again shortly."
 
 
 class LLMTimeoutError(AppError):

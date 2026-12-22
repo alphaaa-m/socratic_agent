@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.schemas.common import ORMModel
 
@@ -10,12 +10,17 @@ SessionStatus = Literal["active", "completed", "abandoned"]
 
 
 class SessionCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     subject_id: UUID
+    topic_id: UUID | None = None
 
 
 class SessionResponse(ORMModel):
     id: UUID
     subject_id: UUID
+    topic_id: UUID | None = None
+    topic_name: str | None = None
     title: str
     status: SessionStatus
     started_at: datetime

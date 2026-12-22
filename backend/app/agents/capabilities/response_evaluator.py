@@ -51,7 +51,14 @@ class ResponseEvaluator:
             references.append(f"[{index}] ({safe_title}) {safe_content}")
         reference_material = "\n".join(references) or "none"
 
+        topic_name = getattr(turn, "topic_name", None)
+        learning_scope = (
+            f"Topic-based learning: {topic_name} within {turn.subject_name}"
+            if topic_name
+            else f"General learning within {turn.subject_name}"
+        )
         system_content = EVALUATION_SYSTEM_PROMPT.format(
+            topic_name=neutralize_untrusted_delimiters(learning_scope),
             core_question=neutralize_untrusted_delimiters(
                 state.core_question or "(not yet set)"
             ),

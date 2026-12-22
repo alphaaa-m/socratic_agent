@@ -10,6 +10,7 @@ from app.schemas.subject import (
     SubjectResponse,
     SubjectUpdateRequest,
 )
+from app.schemas.topic import TopicResponse
 
 router = APIRouter(prefix="/subjects", tags=["subjects"])
 
@@ -26,6 +27,13 @@ def get_subject(subject_id: UUID, user: CurrentUser, db: DB):
     from app.services.subject_service import SubjectService
 
     return SubjectService(db).get(user, subject_id)
+
+
+@router.get("/{subject_id}/topics", response_model=list[TopicResponse])
+def list_subject_topics(subject_id: UUID, user: CurrentUser, db: DB):
+    from app.services.topic_service import TopicService
+
+    return TopicService(db).list_for_subject(user, subject_id)
 
 
 @router.post("", response_model=SubjectResponse, status_code=201)

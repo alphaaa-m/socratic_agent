@@ -143,7 +143,11 @@ def evaluate_gold_set(
 
         if retriever is None:
             retriever = retriever_factory()
-        chunks, status = retriever.retrieve(subject_id, query)
+        # Gold retrieval cases predate topic metadata and are explicitly
+        # subject-wide evaluation cases. Tutoring always calls retrieve() with
+        # a required selected topic.
+        retrieve = getattr(retriever, "retrieve_subject", retriever.retrieve)
+        chunks, status = retrieve(subject_id, query)
         expected = item["expected_chunk_contains"].casefold()
         rank = next(
             (

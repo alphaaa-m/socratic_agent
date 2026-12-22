@@ -265,7 +265,7 @@ def test_retriever_factory_uses_configured_top_k_with_mocked_embeddings():
     ):
         retriever = _build_retriever(settings, session_factory=Mock())
         assert isinstance(retriever, KnowledgeRetriever)
-        chunks, status = retriever.retrieve("subject-id", "test query")
+        chunks, status = retriever.retrieve_subject("subject-id", "test query")
 
     get_embeddings.assert_called_once_with(settings)
     vector_store.assert_called_once_with("unused", embeddings, dim=384)

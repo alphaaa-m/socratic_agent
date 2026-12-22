@@ -51,6 +51,11 @@ def _get_session_factory(request: Request):
     return getattr(retriever, "session_factory", None)
 
 
+def _get_gateway(request: Request):
+    agent = getattr(request.app.state, "agent", None)
+    return getattr(agent, "gateway", None)
+
+
 def _doc_service(db, request, task_scheduler=None):
     from app.services.document_service import DocumentService
 
@@ -60,6 +65,7 @@ def _doc_service(db, request, task_scheduler=None):
         session_factory=_get_session_factory(request),
         settings=get_settings(),
         task_scheduler=task_scheduler,
+        gateway=_get_gateway(request),
     )
 
 

@@ -10,8 +10,8 @@ class KnowledgeRetrieverCapability:
     def __init__(self, retriever=None):
         self.retriever = retriever
 
-    def retrieve(self, subject_id: str, query: str):
+    def retrieve(self, subject_id: str, query: str, topic_id: str | None = None):
         """Delegate to the underlying retriever."""
         if self.retriever is None:
             return [], "off"
-        return self.retriever.retrieve(subject_id, query)
+        return self.retriever.retrieve(subject_id, query, topic_id=topic_id)

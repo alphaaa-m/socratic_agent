@@ -8,6 +8,7 @@ _DATA_BLOCK_NAMES = (
     "assessment_data",
     "conversation_message",
     "core_question",
+    "document_chunks",
     "last_agent_question",
     "learner_preferences",
     "memory_summary",
@@ -20,6 +21,7 @@ _DATA_BLOCK_NAMES = (
     "subject_context",
     "subject_description",
     "subject_name",
+    "topic_name",
     "target_concepts",
     "tutor_reply",
 )

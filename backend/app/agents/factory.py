@@ -8,6 +8,9 @@ from app.agents.socratic_agent import SocraticAgent
 from app.rag.retriever import KnowledgeRetriever, NullRetriever, UnavailableRetriever
 
 logger = logging.getLogger(__name__)
+_GROQ_STRICT_JSON_SCHEMA_MODELS = frozenset(
+    {"openai/gpt-oss-20b", "openai/gpt-oss-120b"}
+)
 
 
 def build_agent(settings, gateway=None, retriever=None, session_factory=None):
@@ -28,7 +31,18 @@ def build_agent(settings, gateway=None, retriever=None, session_factory=None):
         judge_model = build_chat_model(
             settings, 0, model_name=getattr(settings, "judge_model", None)
         )
-        gw = LangChainGateway(tutor_model, judge_model)
+        topic_model = getattr(settings, "judge_model", None) or settings.llm_model
+        use_groq_json_schema = (
+            settings.llm_provider == "groq"
+            and topic_model in _GROQ_STRICT_JSON_SCHEMA_MODELS
+        )
+        gw = LangChainGateway(
+            tutor_model,
+            judge_model,
+            max_retries=getattr(settings, "llm_max_retries", 2),
+            topic_extraction_method=("json_schema" if use_groq_json_schema else "function_calling"),
+            topic_extraction_strict=use_groq_json_schema,
+        )
 
     if retriever is not None:
         ret = retriever

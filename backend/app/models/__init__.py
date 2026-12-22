@@ -6,6 +6,8 @@ from app.models.learning_progress import LearningProgress
 from app.models.learning_session import LearningSession
 from app.models.message import Message
 from app.models.subject import Subject
+from app.models.topic import Topic
+from app.models.topic_chunk import topic_chunks
 from app.models.user import User
 
 __all__ = [
@@ -17,5 +19,7 @@ __all__ = [
     "LearningSession",
     "Message",
     "Subject",
+    "Topic",
     "User",
+    "topic_chunks",
 ]

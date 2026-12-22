@@ -9,6 +9,7 @@ from app.services import session_service
 from app.services.session_service import SessionService
 from tests.phase_1.conftest import register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 pytestmark = pytest.mark.phase2
 
@@ -23,10 +24,11 @@ def make_subject(db, name="Session subject", active=True):
 def test_starting_session_creates_state_and_updates_counters(client, db):
     account = register(client)
     subject = make_subject(db)
+    topic = make_indexed_topic(db, subject)
     response = client.post(
         "/api/v1/sessions",
         headers=authorization_for(client, account["email"]),
-        json={"subject_id": str(subject.id)},
+        json={"subject_id": str(subject.id), "topic_id": str(topic.id)},
     )
 
     assert response.status_code == 201, response.text
@@ -54,12 +56,13 @@ def test_starting_difficulty_comes_from_the_learner_level(client, db, level, dif
     )
     profile.current_level = level
     subject = make_subject(db, name=f"{level} difficulty")
+    topic = make_indexed_topic(db, subject)
     db.commit()
 
     response = client.post(
         "/api/v1/sessions",
         headers=authorization_for(client, account["email"]),
-        json={"subject_id": str(subject.id)},
+        json={"subject_id": str(subject.id), "topic_id": str(topic.id)},
     )
     assert response.status_code == 201
     session = db.get(LearningSession, uuid.UUID(response.json()["id"]))
@@ -69,10 +72,12 @@ def test_starting_difficulty_comes_from_the_learner_level(client, db, level, dif
 def test_two_sessions_share_one_progress_row_and_increment_twice(client, db):
     account = register(client)
     subject = make_subject(db)
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, account["email"])
 
-    assert client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)}).status_code == 201
-    assert client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)}).status_code == 201
+    request = {"subject_id": str(subject.id), "topic_id": str(topic.id)}
+    assert client.post("/api/v1/sessions", headers=headers, json=request).status_code == 201
+    assert client.post("/api/v1/sessions", headers=headers, json=request).status_code == 201
 
     rows = list(
         db.scalars(
@@ -89,9 +94,10 @@ def test_two_sessions_share_one_progress_row_and_increment_twice(client, db):
 def test_retired_or_missing_subject_cannot_start_a_session(client, db):
     account = register(client)
     retired = make_subject(db, name="Retired session subject", active=False)
+    retired_topic = make_indexed_topic(db, retired)
     headers = authorization_for(client, account["email"])
-    assert client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(retired.id)}).status_code == 404
-    assert client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(uuid.uuid4())}).status_code == 404
+    assert client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(retired.id), "topic_id": str(retired_topic.id)}).status_code == 404
+    assert client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(uuid.uuid4()), "topic_id": str(uuid.uuid4())}).status_code == 404
 
 
 def test_session_listing_is_owned_filtered_paged_and_newest_first(client, db):
@@ -184,13 +190,14 @@ def test_failed_progress_upsert_rolls_back_session_and_counter(client, db, monke
     account = register(client)
     user = db.get(User, uuid.UUID(account["id"]))
     subject = make_subject(db)
+    topic = make_indexed_topic(db, subject)
 
     def fail_insert(*args, **kwargs):
         raise RuntimeError("progress insert failed")
 
     monkeypatch.setattr(session_service, "insert", fail_insert)
     with pytest.raises(RuntimeError, match="progress insert failed"):
-        SessionService(db).create(user, subject.id)
+        SessionService(db).create(user, subject.id, topic.id)
 
     profile = db.scalar(select(LearnerProfile).where(LearnerProfile.user_id == user.id))
     assert profile.total_sessions == 0

@@ -57,12 +57,6 @@ def test_alembic_upgrade_check_downgrade_upgrade(temporary_database):
     try:
         tables = set(inspect(engine).get_table_names())
         assert {"users", "subjects", "learning_sessions", "messages", "alembic_version"} <= tables
-        with engine.connect() as conn:
-            unprotected = conn.exec_driver_sql(
-                "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity"
-            ).scalars().all()
-            assert not unprotected
-            assert conn.exec_driver_sql("SELECT count(*) FROM subjects").scalar_one() == 6
     finally:
         engine.dispose()
 

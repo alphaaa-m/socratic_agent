@@ -78,6 +78,10 @@ export default function ChatPage({ params }: { params: Promise<{ sessionId: stri
           <h1>{session.title || "New session"}</h1>
           <span className={`status-badge ${session.status}`}>{session.status}</span>
         </div>
+        <p className="session-topic" role="status">
+          {session.topic_id ? "Topic-Based Learning" : "General Learning"}
+          {session.topic_name ? ` · ${session.topic_name}` : null}
+        </p>
       </header>
       <SessionStatusBar state={state} />
       {messages.isLoading ? <p className="muted">Loading conversation...</p> : null}

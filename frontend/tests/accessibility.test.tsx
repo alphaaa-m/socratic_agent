@@ -30,6 +30,10 @@ vi.mock("@/hooks/useSubjects", () => ({
   useCreateSubject: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 
+vi.mock("@/hooks/useTopics", () => ({
+  useTopics: () => ({ data: [], isLoading: false, error: null }),
+}));
+
 vi.mock("@/hooks/useSessions", () => ({
   useSessions: () => mocks.sessionResult(),
   useSession: () => mocks.sessionResult(),
@@ -159,8 +163,25 @@ describe("accessibility checks (jest-axe)", () => {
     });
     const { container } = render(<ChatPage params={params} />);
     expect(screen.getByRole("textbox", { name: "Your response" })).toBeInTheDocument();
+    expect(screen.getByText("General Learning")).toBeInTheDocument();
 
     expect((await axe(container)).violations).toEqual([]);
+  });
+
+  it("shows the selected topic in the active session", () => {
+    ready();
+    const result = mocks.sessionResult();
+    mocks.sessionResult.mockReturnValue({
+      ...result,
+      data: { ...result.data, topic_id: "topic-1", topic_name: "Cell division" },
+    });
+    const params = Object.assign(Promise.resolve({ sessionId: "session-1" }), {
+      status: "fulfilled" as const,
+      value: { sessionId: "session-1" },
+    });
+
+    render(<ChatPage params={params} />);
+    expect(screen.getByText("Topic-Based Learning · Cell division")).toBeInTheDocument();
   });
 
   it("progress page has no detectable violations", async () => {

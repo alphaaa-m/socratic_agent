@@ -8,6 +8,7 @@ from app.models import LearningSession, Message, Subject, User
 from app.services.tutoring_service import TutoringService
 from tests.phase_1.conftest import register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 pytestmark = pytest.mark.phase3
 
@@ -17,8 +18,9 @@ def create_session(client, db, email="student@example.com"):
     subject = Subject(name=f"Subject for {email}", description="A test subject")
     db.add(subject)
     db.flush()
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, account["email"])
-    response = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)})
+    response = client.post("/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id), "topic_id": str(topic.id)})
     assert response.status_code == 201, response.text
     return account, headers, subject, response.json()["id"]
 

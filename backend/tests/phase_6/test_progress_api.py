@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.models import LearningProgress, LearningSession, Subject
 from tests.phase_1.conftest import register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 pytestmark = pytest.mark.phase6
 
@@ -20,10 +21,10 @@ def make_subject(db, name="Progress subject"):
     return subject
 
 
-def start_session(client, db, email, subject_id):
+def start_session(client, db, email, subject_id, topic_id):
     headers = authorization_for(client, email)
     response = client.post(
-        "/api/v1/sessions", headers=headers, json={"subject_id": str(subject_id)}
+        "/api/v1/sessions", headers=headers, json={"subject_id": str(subject_id), "topic_id": str(topic_id)}
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]
@@ -36,8 +37,9 @@ def _now():
 def test_progress_overview_returns_subjects(client, db):
     account = register(client, email="overview@example.com")
     subject = make_subject(db)
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, account["email"])
-    session_id = start_session(client, db, account["email"], subject.id)
+    session_id = start_session(client, db, account["email"], subject.id, topic.id)
 
     session = db.get(LearningSession, session_id)
     session.status = "completed"
@@ -74,8 +76,9 @@ def test_progress_overview_returns_subjects(client, db):
 def test_progress_for_subject_returns_trend(client, db):
     account = register(client, email="trend@example.com")
     subject = make_subject(db)
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, account["email"])
-    session_id = start_session(client, db, account["email"], subject.id)
+    session_id = start_session(client, db, account["email"], subject.id, topic.id)
 
     session = db.get(LearningSession, session_id)
     session.status = "completed"
@@ -124,9 +127,10 @@ def test_progress_ownership_isolated(client, db):
     account_b = register(client, email="progress-b@example.com")
     subject = make_subject(db)
     subject.owner_id = uuid.UUID(account_a["id"])
+    topic = make_indexed_topic(db, subject)
     headers_a = authorization_for(client, account_a["email"])
     headers_b = authorization_for(client, account_b["email"])
-    session_id = start_session(client, db, account_a["email"], subject.id)
+    session_id = start_session(client, db, account_a["email"], subject.id, topic.id)
 
     session = db.get(LearningSession, session_id)
     session.status = "completed"

@@ -14,6 +14,7 @@ from app.models import (
 from app.services.progress_service import session_score
 from tests.phase_1.conftest import register
 from tests.phase_2.conftest import authorization_for
+from tests.topic_helpers import make_indexed_topic
 
 pytestmark = pytest.mark.phase6
 
@@ -41,9 +42,10 @@ def result(c, r, k, feedback, *, addresses=False, misconception=None, hint=False
 def create_session(client, db, email):
     user_data = register(client, email=email)
     subject = make_subject(db)
+    topic = make_indexed_topic(db, subject)
     headers = authorization_for(client, email)
     response = client.post(
-        "/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id)}
+        "/api/v1/sessions", headers=headers, json={"subject_id": str(subject.id), "topic_id": str(topic.id)}
     )
     assert response.status_code == 201, response.text
     return user_data, headers, response.json()["id"], subject.id

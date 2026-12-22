@@ -22,7 +22,7 @@ router = APIRouter(prefix="/sessions", tags=["sessions"])
 def create_session(body: SessionCreateRequest, user: CurrentUser, db: DB):
     from app.services.session_service import SessionService
 
-    return SessionService(db).create(user, body.subject_id)
+    return SessionService(db).create(user, body.subject_id, body.topic_id)
 
 
 @router.get("", response_model=Page[SessionResponse])
