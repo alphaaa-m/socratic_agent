@@ -71,12 +71,27 @@ describe("Phase 2 student interface", () => {
   });
 
   it("selects a subject and topic before opening the created session", () => {
+    mocks.topicResult.mockReturnValue({
+      data: [
+        { id: "cell-structure", subject_id: "math", name: "Cell structure", description: "Parts and functions of a cell", created_at: "2026-01-01" },
+        { id: "cell-division", subject_id: "math", name: "Cell division", description: "How cells grow and reproduce", created_at: "2026-01-01" },
+      ],
+      isLoading: false,
+      error: null,
+    });
     render(<SubjectsPage />);
     expect(screen.getByRole("heading", { name: "Mathematics" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Choose subject" }));
     expect(screen.getByRole("heading", { name: "What would you like to explore in Mathematics?" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start session" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /Cell structure/ }));
+    const cellStructure = screen.getByRole("button", { name: /Cell structure/ });
+    const cellDivision = screen.getByRole("button", { name: /Cell division/ });
+    expect(cellStructure).toHaveAttribute("aria-pressed", "false");
+    expect(cellDivision).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(cellStructure);
+    expect(cellStructure).toHaveAttribute("aria-pressed", "true");
+    expect(cellStructure).toHaveClass("selected");
+    expect(cellDivision).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Start session" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Start session" }));
     expect(mocks.startSession).toHaveBeenCalledWith({ subjectId: "math", topicId: "cell-structure" }, expect.any(Object));
@@ -87,21 +102,21 @@ describe("Phase 2 student interface", () => {
     expect(mocks.createSubject).toHaveBeenCalledWith({ name: "Astronomy", description: null }, expect.any(Object));
   });
 
-  it("handles topic loading, empty, and error states", () => {
+  it("handles topic loading, empty, and error states", async () => {
     const { rerender } = render(<SubjectsPage />);
     fireEvent.click(screen.getByRole("button", { name: "Choose subject" }));
     mocks.topicResult.mockReturnValueOnce({ data: [], isLoading: true, error: null });
     rerender(<SubjectsPage />);
-    expect(screen.getByLabelText("Loading topics")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Loading topics")).toBeInTheDocument();
 
     mocks.topicResult.mockReturnValueOnce({ data: [], isLoading: false, error: null });
     rerender(<SubjectsPage />);
-    expect(screen.getByText("No specific study materials have been uploaded for this subject yet. You can still start your learning session using general subject knowledge. Your session will not be restricted to a predefined syllabus.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Continue to Session" })).toBeEnabled();
+    expect(await screen.findByText("No specific study materials have been uploaded for this subject yet. You can still start your learning session using general subject knowledge. Your session will not be restricted to a predefined syllabus.")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Continue to Session" })).toBeEnabled();
 
     mocks.topicResult.mockReturnValueOnce({ data: [], isLoading: false, error: new Error("Topics failed"), refetch: vi.fn() });
     rerender(<SubjectsPage />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Topics failed");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Topics failed");
   });
 
   it("starts a general session when the subject has no usable topics", () => {

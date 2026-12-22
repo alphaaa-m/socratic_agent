@@ -42,8 +42,8 @@ export default function DashboardPage() {
         <div className="quick-grid">
           {options.slice(0, 4).map(s => <button type="button" key={s.id} disabled={start.isPending}
             aria-label={`Start session in ${s.name}`}
-            onClick={() => start.mutate(s.id, {onSuccess: session => router.push(`/sessions/${session.id}`)})}>
-            <SubjectMark name={s.name} /><span>{start.isPending && start.variables === s.id ? "Starting…" : displaySubjectName(s.name)}</span><ArrowUpRight size={17} aria-hidden />
+            onClick={() => start.mutate({ subjectId: s.id }, {onSuccess: session => router.push(`/sessions/${session.id}`)})}>
+            <SubjectMark name={s.name} /><span>{start.isPending && start.variables?.subjectId === s.id ? "Starting…" : displaySubjectName(s.name)}</span><ArrowUpRight size={17} aria-hidden />
           </button>)}
         </div>
       </section>}
